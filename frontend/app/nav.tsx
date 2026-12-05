@@ -44,9 +44,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     const active = isActive(href, path);
     return (
       <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} title={mini ? label : undefined}
-        className={`relative flex h-8 items-center gap-2.5 rounded text-sm ${mini ? "justify-center px-0" : "px-2.5"} ${active ? "bg-accent-weak font-medium text-accent" : "text-text2 hover:bg-hover hover:text-foreground"}`}>
+        className={`relative flex h-8 items-center gap-2.5 rounded text-sm ${mini ? "justify-center px-0" : "px-2.5"} ${active ? "bg-selected font-medium text-foreground" : "text-text2 hover:bg-hover hover:text-foreground"}`}>
         {active && <span className="absolute top-1 bottom-1 left-0 w-[3px] rounded-r bg-accent" aria-hidden />}
-        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+        <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : ""}`} aria-hidden />
         <span className={mini ? "sr-only" : "truncate"}>{label}</span>
       </Link>
     );
@@ -90,7 +90,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <kbd className="hidden rounded border border-white/15 px-1.5 font-sans text-[11px] sm:inline">⌘K</kbd>
         </button>
         <Link href="/" onClick={(e) => { if (path === "/") { e.preventDefault(); location.href = "/"; } }}
-          className="hidden h-8 items-center gap-1.5 rounded bg-accent px-3 text-sm font-medium text-white hover:bg-accent-hover md:inline-flex">
+          className="hidden h-8 items-center gap-1.5 rounded bg-accent px-3 text-sm font-medium text-on-accent hover:bg-accent-hover md:inline-flex">
           <Plus className="h-4 w-4" aria-hidden />New question
         </Link>
         <button onClick={() => setBellOpen(true)} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications" className={`${headerBtn} relative`}>
@@ -108,7 +108,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <aside className={`sticky top-12 hidden h-[calc(100dvh-3rem)] shrink-0 border-r border-line bg-nav transition-[width] md:block ${collapsed ? "w-14" : "w-56"}`}>{nav}</aside>
         {open && (
           <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-            <div className="absolute inset-0 bg-[rgb(9_30_66/0.54)]" onClick={() => setOpen(false)} />
+            <div className="absolute inset-0 bg-[rgb(16_18_22/0.5)]" onClick={() => setOpen(false)} />
             <aside className="absolute inset-y-0 left-0 flex w-64 flex-col border-r border-line bg-nav">
               <div className="flex h-12 items-center justify-between bg-shell px-4 text-shell-fg">
                 <span className="flex items-center gap-2 text-sm font-semibold"><Mark />Agentic RAG</span>
@@ -160,7 +160,7 @@ function AccountMenu({ email, admin }: { email: string; admin: boolean }) {
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account"
         className="flex h-8 items-center gap-1 rounded pr-1 pl-1 text-shell-muted hover:bg-shell-hover hover:text-shell-fg">
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#4c6a92] text-xs font-semibold text-white" aria-hidden>{email[0].toUpperCase()}</span>
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#5b6370] text-xs font-semibold text-white" aria-hidden>{email[0].toUpperCase()}</span>
         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open && (

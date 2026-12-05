@@ -15,12 +15,18 @@ const compact = new Intl.NumberFormat(undefined, { notation: "compact", maximumF
 const full = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "2026-03-01" → "Mar 2026" (month starts), "2026-03-15" → "Mar 15", anything else unchanged. */
-export function fmtLabel(v: string) {
+export function fmtLabel(v: string, column = "") {
+  const short = /^\d{2}-([A-Za-z]{3})$/.exec(v); // "03-Mar": month number used for sorting, plus its name
+  if (short) return short[1];
+  if (/month/i.test(column) && /^\d{1,2}$/.test(v) && +v >= 1 && +v <= 12) return MONTHS[+v - 1]; // bare month numbers
   const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(v);
   if (!m) return v;
   const mon = MONTHS[+m[2] - 1];
   return !m[3] || m[3] === "01" ? `${mon} ${m[1]}` : `${mon} ${+m[3]}`;
 }
+
+/** Column names as people read them: "revenue_2025" → "Revenue 2025". */
+export const seriesName = (c: string) => { const t = c.replace(/_/g, " ").trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 export const fmt = (v: unknown) => (typeof v === "number" ? (Math.abs(v) >= 10000 ? compact.format(v) : full.format(v)) : String(v ?? "–"));
 
@@ -100,7 +106,7 @@ function Stat({ data }: { data: ChartData }) {
   return (
     <div className="py-2">
       <div className="text-[42px] leading-[50px] font-light tabular-nums">{fmt(value)}</div>
-      <div className="mt-1 text-xs text-text2">{data.spec.y[0].replace(/_/g, " ")}</div>
+      <div className="mt-1 text-xs text-text2">{seriesName(data.spec.y[0])}</div>
     </div>
   );
 }
@@ -123,7 +129,7 @@ function Plot({ data }: { data: ChartData }) {
   const { spec } = data;
   const xi = data.columns.indexOf(spec.x ?? "");
   const ys = spec.y.map((y) => data.columns.indexOf(y));
-  const labels = data.rows.map((r) => fmtLabel(String(r[xi] ?? "")));
+  const labels = data.rows.map((r) => fmtLabel(String(r[xi] ?? ""), spec.x ?? ""));
   const series = ys.map((i) => data.rows.map((r) => (typeof r[i] === "number" ? (r[i] as number) : null)));
   const all = series.flat().filter((v): v is number => v != null);
   const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all));
@@ -161,7 +167,7 @@ function Plot({ data }: { data: ChartData }) {
           {spec.y.map((name, k) => (
             <li key={name} className="flex items-center gap-1.5">
               {spec.type === "line" ? <span className="h-0.5 w-3 rounded" style={{ background: SERIES[k] }} /> : <span className="h-2.5 w-2.5 rounded-sm" style={{ background: SERIES[k] }} />}
-              {name}
+              {seriesName(name)}
             </li>
           ))}
         </ul>
@@ -218,7 +224,7 @@ function Plot({ data }: { data: ChartData }) {
             <div key={k} className="flex items-center gap-2">
               <span className="h-0.5 w-3 rounded" style={{ background: SERIES[k] }} />
               <span className="font-semibold tabular-nums">{fmt(vals[hover])}</span>
-              {ys.length > 1 && <span className="text-muted">{spec.y[k]}</span>}
+              {ys.length > 1 && <span className="text-muted">{seriesName(spec.y[k])}</span>}
             </div>
           ))}
         </div>

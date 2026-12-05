@@ -1,25 +1,90 @@
 # Agentic RAG
 
-A company knowledge and analytics assistant. Ask questions across your **documents**, **connected apps** (Slack, Drive, Notion, GitHub, websites), **live data** (BigQuery, Snowflake, Postgres, CSVs) and **any MCP-enabled tool**. Answers are cited and fact-checked, numbers become charts you can pin to dashboards, and everyone only sees what they're allowed to see.
+A knowledge and analytics assistant for a company's own documents, apps and data. People ask questions in plain language. Answers cite their sources and are checked by a second model before anyone sees them. Numbers come with the query that produced them, can be charted and pinned to dashboards, and are delivered on a schedule. Every answer only uses what the person asking is allowed to see.
+
+![Home](docs/screenshots/home.png)
+
+The screenshots below come from a demo workspace for a fictional three-café roaster, "Ridgeline Coffee". It holds 2025–2026 sales, expenses, a handbook, meeting notes, and a confidential owner memo. The files are in [`backend/evals/ridgeline/`](backend/evals/ridgeline). Every answer shown was produced live by the app, using Claude, and none were edited.
+
+## Asking questions
+
+**"How did the business do in 2026 compared with 2025?"** The sales data ends on October 31, so the answer compares January–October of both years instead of a partial year with a full one. It also says so. Revenue is up 5.1% ($2.64M vs $2.51M), with the reasons pulled from the documents.
+
+![Year-over-year answer](docs/screenshots/ask-year-over-year.png)
+
+**"Why did Riverside revenue drop in July and August?"** The numbers come from the spreadsheet: revenue was down 24% and 27%, transactions fell about 25–28%, and the average ticket was flat. The cause comes from an ops update about road construction outside the café, cited as [S2].
+
+![Riverside answer](docs/screenshots/ask-riverside.png)
+
+**"Which channel grew the most this year, and why?"** Online grew 59%, and the answer connects that to the March website relaunch. A chart and table are included, and either can be pinned.
+
+![Channels answer](docs/screenshots/ask-channels.png)
+
+Each answer records how it was produced: which documents were searched, which tables were read, the exact SQL that ran, and the fact-check result.
+
+![How an answer was produced](docs/screenshots/provenance.png)
+
+### Permissions apply to answers
+
+The owner's 2027 memo is uploaded as private. When Sam, a store employee, asks "Are we closing the Riverside café?", the answer is built only from documents Sam can see. That includes meeting notes saying the lease is under review. The memo is never searched on Sam's behalf, so nothing from it can appear in the answer.
+
+![Member view](docs/screenshots/member-view.png)
+
+The same rule covers search, SQL (enforced by Postgres roles, not by prompts), dashboards, reports and connected apps.
+
+## Dashboards, metrics, alerts, reports
+
+Charts pinned from answers re-run their query when opened (cached for 15 minutes), so dashboards stay current without AI cost. Tiles can be shared, commented on, viewed as a table, or exported to CSV.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+Metrics are named, reviewed definitions such as "Revenue = sum(revenue) from daily sales". The assistant, the Home page, alerts and reports all use them, so the same question gets the same number everywhere.
+
+![Metrics](docs/screenshots/metrics.png)
+
+| Alerts | Scheduled reports |
+|---|---|
+| ![Alerts](docs/screenshots/alerts.png) | ![Reports](docs/screenshots/reports.png) |
+
+Alerts fire once when a condition starts, for example "a location is down 15% vs last year", not on every check. Reports run a question or dashboard on a schedule, and each recipient's copy is computed with that recipient's own access.
+
+## Knowledge and administration
+
+| Library | Question history |
+|---|---|
+| ![Library](docs/screenshots/library.png) | ![Question history](docs/screenshots/question-history.png) |
+
+| Connectors | Audit log |
+|---|---|
+| ![Connectors](docs/screenshots/connectors.png) | ![Audit log](docs/screenshots/audit-log.png) |
+
+| AI model and failover | Groups | Single sign-on |
+|---|---|---|
+| ![AI settings](docs/screenshots/settings-ai.png) | ![Groups](docs/screenshots/settings-groups.png) | ![SSO](docs/screenshots/settings-sso.png) |
+
+| Search and jump (⌘K) | Dark mode |
+|---|---|
+| ![Command palette](docs/screenshots/command-palette.png) | ![Dark mode](docs/screenshots/home-dark.png) |
+
+## How it works
 
 ```
 Next.js ──SSE──▶ FastAPI ──▶ Claude or ChatGPT tool loop (automatic failover between them)
                                 ├─ search_documents     → pgvector + full-text (hybrid), filtered by the viewer's access
                                 ├─ list_data_sources / describe_tables / run_sql → uploads, BigQuery, Snowflake, Postgres (read-only)
+                                ├─ metrics              → shared definitions, computed with the viewer's access
                                 ├─ analyze_spreadsheet  → calculated findings + charts (works with no AI too)
                                 ├─ create_chart         → chart events → "Pin to dashboard"
                                 ├─ MCP servers          → live tools in other apps (admin-allowlisted)
                                 └─ web_search, code_execution (Anthropic server tools)
-                             ──▶ Fact-check critic ─ fail → rewrite (max 3) ─▶ runs table → Activity & Usage
+                             ──▶ Fact-check critic ─ fail → rewrite (max 3) ─▶ runs table → history, usage, audit
 ```
 
-**What business users get**
-
-- **Chat** with suggested questions based on your actual data, a getting-started checklist, cited sources, a "Verified" badge, and thumbs up/down.
-- **Spreadsheet insights**: upload Excel (every tab) or CSV, or sync Google Sheets and Excel files from Drive, then click **Analyze**. Trends, leaders, fastest growers, dips hidden inside totals, related measures, outliers and data gaps are *calculated*, not guessed. The AI writes the story and searches your docs and Slack for what explains the changes.
-- **Charts** from any data question, with a table view and CSV export on every chart.
-- **Dashboards**: pin a chart, and it re-runs its query on view (cached 15 min). No AI cost to refresh. Share with the team; each viewer still only sees data they can access.
-- **Usage** (admins): usage, verified-answer rate, estimated cost, and **knowledge gaps**, the questions the assistant couldn't answer well, i.e. the docs you should write next.
+- **Backend:** FastAPI, Postgres 16 with pgvector, a Postgres job queue and worker, psycopg connection pooling.
+- **Frontend:** Next.js 15, Tailwind v4.
+- **Sources:** uploads (PDF, Word, Markdown, Excel, CSV), 19 connectors (Slack, Google Drive, Microsoft 365, Notion, Confluence, Jira, GitHub, websites, QuickBooks, Xero, Stripe, Shopify, Square, HubSpot, Salesforce, BigQuery, Snowflake, Postgres, MCP).
+- **Identity:** passwords or OpenID Connect SSO, SCIM 2.0 provisioning, groups, and an append-only audit log.
+- **Operations:** Docker deploy, CI, health endpoint, data retention, deletion sync, and monthly AI spend limits.
 
 ## Run it
 
@@ -35,7 +100,7 @@ uv run uvicorn app.main:app --reload --port 8000
 cd frontend && npm install && npm run dev   # http://localhost:3000
 ```
 
-Try it with the sample files in `backend/evals/sample/` (upload them in the UI).
+Try it with the sample files in `backend/evals/sample/`, or the larger Ridgeline Coffee set in `backend/evals/ridgeline/` (upload them in the UI).
 
 ### Background jobs
 

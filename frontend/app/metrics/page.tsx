@@ -34,6 +34,13 @@ export default function Metrics() {
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => { // calculate every value on open; each is one read-only query
+    for (const m of metrics ?? []) {
+      apiJson<{ value: unknown }>(`/api/metrics/${m.id}/test`, { method: "POST" })
+        .then((r) => setValues((v) => ({ ...v, [m.id]: { value: r.value } })))
+        .catch((e) => setValues((v) => ({ ...v, [m.id]: { error: (e as Error).message } })));
+    }
+  }, [metrics]);
 
   async function test(m: Metric) {
     setValues((v) => ({ ...v, [m.id]: { loading: true } }));
@@ -67,10 +74,9 @@ export default function Metrics() {
     ) },
     { key: "format", label: "Format", sort: (m) => m.format, render: (m) => FORMAT[m.format] },
     { key: "updated", label: "Updated", sort: (m) => m.updated_at, render: (m) => <span className="text-text2">{ago(m.updated_at)}</span> },
-    { key: "value", label: "Current value", num: true, render: (m) => {
+    { key: "value", label: "Value, all data", num: true, render: (m) => {
       const v = values[m.id];
-      if (!v) return <span className="text-muted">Not tested</span>;
-      if (v.loading) return <span className="text-muted">Calculating…</span>;
+      if (!v || v.loading) return <span className="text-muted">Calculating…</span>;
       if (v.error) return <span className="text-xs text-bad" title={v.error}>Couldn&apos;t calculate</span>;
       return <span className="font-medium tabular-nums">{fmtValue(v.value, m.format)}</span>;
     } },

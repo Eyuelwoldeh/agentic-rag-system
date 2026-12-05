@@ -35,7 +35,7 @@ export default function Activity() {
 
   return (
     <>
-      <PageHeader title="Activity" description={me.role === "admin" ? "Every question asked in your organization, with how each answer was produced." : "Questions you've asked, with how each answer was produced."} />
+      <PageHeader wide title="Question history" description={me.role === "admin" ? "Every question asked in your organization, with how each answer was produced." : "Questions you've asked, with how each answer was produced."} />
       <Page wide>
         <div className="rounded-md border border-line bg-panel shadow-raised">
           <div className="border-b border-line p-3">

@@ -22,8 +22,19 @@ const LABELS: Record<string, string> = {
   "scim.user_activate": "Person reactivated", "scim.user_delete": "Person deprovisioned", "scim.group_create": "Group provisioned",
   "scim.group_update": "Group updated by provisioning", "scim.group_delete": "Group deprovisioned",
   "dashboard.share": "Dashboard tile shared", "dashboard.unshare": "Dashboard tile unshared",
+  "conversation.share": "Conversation shared", "conversation.unshare": "Conversation unshared", "retention.purge": "Old data deleted",
+  "settings.retention": "Retention settings changed", "settings.limits": "AI limits changed",
+  "slack_bot.update": "Slack bot settings changed", "slack_bot.remove": "Slack bot removed",
 };
-const label = (a: string) => LABELS[a] ?? a;
+const PAST: Record<string, string> = { create: "created", update: "updated", delete: "deleted", save: "saved", remove: "removed" };
+/** Fallback for actions without a label: "report.create" → "Report created". */
+const label = (a: string) => {
+  if (LABELS[a]) return LABELS[a];
+  const [noun, verb = ""] = a.split(".");
+  const n = noun.replace(/_/g, " ");
+  return `${n.charAt(0).toUpperCase()}${n.slice(1)} ${PAST[verb] ?? verb.replace(/_/g, " ")}`.trim();
+};
+const detailValue = (v: unknown) => Array.isArray(v) ? (v.length ? `${v.length}` : "none") : typeof v === "string" ? v : JSON.stringify(v);
 const failed = (a: string) => a.endsWith("_failed");
 
 export default function AuditLog() {
@@ -47,13 +58,13 @@ export default function AuditLog() {
   const pages = r ? Math.max(1, Math.ceil(r.total / r.size)) : 1;
 
   const cols: Column<Entry>[] = [
-    { key: "at", label: "Time", render: (e) => <span className="whitespace-nowrap text-text2">{new Date(e.at).toLocaleString()}</span> },
+    { key: "at", label: "Time", render: (e) => <span className="whitespace-nowrap text-text2">{new Date(e.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })}</span> },
     { key: "who", label: "Person", render: (e) => e.actor_email === "scim" ? <span className="text-text2">Identity provider</span> : e.actor_email ?? <span className="text-muted">Unknown</span> },
-    { key: "action", label: "Action", render: (e) => failed(e.action) ? <Status kind="error">{label(e.action)}</Status> : label(e.action) },
+    { key: "action", label: "Action", render: (e) => failed(e.action) ? <Status kind="error">{label(e.action)}</Status> : <span className="whitespace-nowrap">{label(e.action)}</span> },
     { key: "target", label: "Target", render: (e) => <span className="font-mono text-xs text-text2">{e.target}</span> },
     { key: "detail", label: "Details", render: (e) => e.detail && (
       <span className="block max-w-md truncate text-xs text-text2" title={JSON.stringify(e.detail, null, 1)}>
-        {Object.entries(e.detail).map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`).join(", ")}
+        {Object.entries(e.detail).map(([k, v]) => `${k.replace(/_/g, " ")}: ${detailValue(v)}`).join(", ")}
       </span>
     ) },
     { key: "ip", label: "IP address", render: (e) => <span className="font-mono text-xs text-text2">{e.ip}</span> },
@@ -61,7 +72,7 @@ export default function AuditLog() {
 
   return (
     <>
-      <PageHeader title="Audit log" description="Sign-ins, changes to people, groups, access and settings, and file activity. Entries can't be edited or deleted."
+      <PageHeader wide title="Audit log" description="Sign-ins, changes to people, groups, access and settings, and file activity. Entries can't be edited or deleted."
         actions={<Button icon={<Download className="h-4 w-4" />} onClick={() => { location.href = `${API}/api/audit/export?${query}`; }}>Export CSV</Button>} />
       <Page wide>
         <div className="flex flex-wrap items-end gap-3">

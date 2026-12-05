@@ -6,69 +6,73 @@
  * neutral canvas + white surfaces + one brand blue, status = color + icon + label (Carbon status pattern).
  */
 :root {
-  --background: #f4f5f7;   /* app canvas */
+  --background: #f5f6f7;   /* app canvas */
   --panel: #ffffff;        /* surfaces: tables, forms, cards */
-  --nav: #fafbfc;          /* side navigation */
-  --foreground: #172b4d;   /* primary text */
-  --text-2: #44546f;       /* secondary text */
-  --muted: #626f86;        /* helper text, captions */
-  --line: #dcdfe4;         /* borders, dividers */
+  --nav: #ffffff;          /* side navigation: same surface as panels, separated by a border */
+  --foreground: #1d2127;   /* primary text: neutral graphite, not navy */
+  --text-2: #4b525c;       /* secondary text */
+  --muted: #6c737d;        /* helper text, captions */
+  --line: #e2e4e8;         /* borders, dividers */
   --hover: #f1f2f4;        /* row / item hover */
-  --accent: #0c66e4;       /* brand + primary actions + links */
-  --accent-hover: #0055cc;
-  --accent-weak: #e9f2ff;  /* selected nav item, info backgrounds */
-  --ok: #1f845a;
-  --ok-weak: #dcfff1;
-  --warn: #a54800;
-  --warn-weak: #fff7d6;
-  --bad: #c9372c;
-  --bad-weak: #ffeceb;
-  --focus: #388bff;
+  --selected: #e9ebef;     /* current nav item */
+  --accent: #1d5bd6;       /* the one color: primary actions, links, current location */
+  --accent-hover: #174bb3;
+  --accent-weak: #ecf2fd;  /* info backgrounds */
+  --on-accent: #ffffff;    /* text on accent fills */
+  --ok: #1a7f4e;
+  --ok-weak: #e7f4ed;
+  --warn: #975a00;
+  --warn-weak: #fcf2df;
+  --bad: #c4302b;
+  --bad-weak: #fcecec;
+  --focus: #2f6fe4;
   /* chart series: validated categorical slots 1-4 (adjacent CVD ΔE ≥ 9.1 on #fff) */
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
   --series-4: #eda100;
-  --grid: #ebecf0;
-  /* global header (UI shell): deep blue-slate, not black */
-  --shell: #1b2638;
-  --shell-fg: #e8edf4;
-  --shell-muted: #a3b2c7;
-  --shell-hover: #2a3850;
-  /* elevation (Atlassian "raised"): a hairline plus a soft drop, not a blur cloud */
-  --raised: 0 1px 1px rgb(9 30 66 / 0.12), 0 0 1px rgb(9 30 66 / 0.2);
-  --overlay: 0 8px 24px -4px rgb(9 30 66 / 0.25), 0 0 1px rgb(9 30 66 / 0.31);
+  --grid: #eceef1;
+  /* global header (UI shell): graphite, so the blue actions are the only color in it */
+  --shell: #1c1f24;
+  --shell-fg: #eceef1;
+  --shell-muted: #9ba2ac;
+  --shell-hover: #2d3138;
+  /* elevation: a hairline plus a soft drop, neutral shadow color */
+  --raised: 0 1px 1px rgb(16 18 22 / 0.07), 0 0 1px rgb(16 18 22 / 0.18);
+  --overlay: 0 8px 24px -4px rgb(16 18 22 / 0.2), 0 0 1px rgb(16 18 22 / 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #161a1d;
-    --panel: #1d2125;
-    --nav: #1a1e21;
-    --foreground: #dee4ea;
-    --text-2: #b6c2cf;
-    --muted: #8c9bab;
-    --line: #2c333a;
-    --hover: #22272b;
-    --accent: #579dff;
-    --accent-hover: #85b8ff;
-    --accent-weak: #1c2b41;
-    --ok: #4bce97;
-    --ok-weak: #1c3329;
-    --warn: #f5cd47;
-    --warn-weak: #332e1b;
-    --bad: #f87168;
-    --bad-weak: #42221f;
-    --focus: #85b8ff;
+    --background: #131518;
+    --panel: #1a1d21;
+    --nav: #16181c;
+    --foreground: #e4e6ea;
+    --text-2: #b3b9c2;
+    --muted: #8a919b;
+    --line: #2a2e34;
+    --hover: #22252a;
+    --selected: #2a2e35;
+    --accent: #6b9cf5;
+    --accent-hover: #8fb3f7;
+    --accent-weak: #1c2638;
+    --on-accent: #0e1013;
+    --ok: #4cc38a;
+    --ok-weak: #17291f;
+    --warn: #e6b450;
+    --warn-weak: #2d2615;
+    --bad: #f0736b;
+    --bad-weak: #3a1d1c;
+    --focus: #8fb3f7;
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
     --series-4: #c98500;
-    --grid: #2c333a;
-    --shell: #10151c;
-    --shell-fg: #dee4ea;
-    --shell-muted: #8c9bab;
-    --shell-hover: #22272b;
+    --grid: #2a2e34;
+    --shell: #0e1013;
+    --shell-fg: #e4e6ea;
+    --shell-muted: #8a919b;
+    --shell-hover: #22252a;
     --raised: 0 1px 1px rgb(0 0 0 / 0.4), 0 0 1px rgb(0 0 0 / 0.5);
     --overlay: 0 8px 24px -4px rgb(0 0 0 / 0.6), 0 0 1px rgb(0 0 0 / 0.6);
   }
@@ -83,9 +87,11 @@
   --color-line: var(--line);
   --color-muted: var(--muted);
   --color-hover: var(--hover);
+  --color-selected: var(--selected);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-weak: var(--accent-weak);
+  --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
   --color-ok-weak: var(--ok-weak);
   --color-warn: var(--warn);
@@ -191,5 +197,5 @@ body {
 
 /* native <dialog> backdrop */
 dialog::backdrop {
-  background: rgb(9 30 66 / 0.54);
+  background: rgb(16 18 22 / 0.5);
 }

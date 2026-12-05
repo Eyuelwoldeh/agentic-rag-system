@@ -96,7 +96,7 @@ export default function LibraryPage() {
         <button onClick={() => setPreview({ kind: "sheet", name: s.name })} className="group flex items-center gap-2 text-left" title="Preview">
           <FileSpreadsheet className="h-4 w-4 shrink-0 text-ok" aria-hidden />
           <span className="min-w-0">
-            <span className="block truncate font-medium text-accent group-hover:underline">{tab ?? file}</span>
+            <span className="block truncate font-medium group-hover:text-accent group-hover:underline">{tab ?? file}</span>
             {tab && <span className="block truncate text-xs text-muted">{file}</span>}
           </span>
         </button>
@@ -124,7 +124,7 @@ export default function LibraryPage() {
   const docCols: Column<Doc>[] = [
     { key: "name", label: "Name", sort: (d) => d.name.toLowerCase(), render: (d) => (
       <button onClick={() => setPreview({ kind: "doc", id: d.id })} className="group flex items-center gap-2 text-left" title="Preview">
-        <FileText className="h-4 w-4 shrink-0 text-accent" aria-hidden /><span className="truncate font-medium text-accent group-hover:underline">{d.name}</span>
+        <FileText className="h-4 w-4 shrink-0 text-muted" aria-hidden /><span className="truncate font-medium group-hover:text-accent group-hover:underline">{d.name}</span>
       </button>
     ) },
     { key: "chunks", label: "Passages", num: true, sort: (d) => d.chunks, render: (d) => d.chunks.toLocaleString() },
@@ -160,7 +160,7 @@ export default function LibraryPage() {
       <input ref={replaceInput} type="file" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => replace(e.target.files)} />
       <Page>
         <Panel title="Spreadsheets" description="Excel (.xlsx) and CSV files, up to 25 MB. Each sheet becomes its own table; Google Sheets from a connected Drive appear here too." flush
-          actions={<Button variant="primary" icon={<Upload className="h-4 w-4" />} loading={uploading === "sheets"} disabled={!!uploading} onClick={() => sheetInput.current?.click()}>Upload spreadsheets</Button>}>
+          actions={<Button icon={<Upload className="h-4 w-4" />} loading={uploading === "sheets"} disabled={!!uploading} onClick={() => sheetInput.current?.click()}>Upload spreadsheets</Button>}>
           {!lib ? <div className="space-y-2 p-4"><Skeleton className="h-8" /><Skeleton className="h-8" /></div> : (
             <SortableTable columns={sheetCols} rows={lib.tables} rowKey={(s) => s.name} initialSort={{ key: "updated", dir: -1 }}
               empty={<EmptyState icon={<FileSpreadsheet className="h-6 w-6" />} title="No spreadsheets yet"
@@ -169,7 +169,7 @@ export default function LibraryPage() {
           )}
         </Panel>
         <Panel title="Documents" description="PDF, text (.txt) and Markdown (.md) files, up to 25 MB. Slack, Notion and other connected sources are managed under Connectors." flush
-          actions={<Button variant="primary" icon={<Upload className="h-4 w-4" />} loading={uploading === "docs"} disabled={!!uploading} onClick={() => docInput.current?.click()}>Upload documents</Button>}>
+          actions={<Button icon={<Upload className="h-4 w-4" />} loading={uploading === "docs"} disabled={!!uploading} onClick={() => docInput.current?.click()}>Upload documents</Button>}>
           {!lib ? <div className="space-y-2 p-4"><Skeleton className="h-8" /></div> : (
             <SortableTable columns={docCols} rows={lib.documents} rowKey={(d) => d.id} initialSort={{ key: "added", dir: -1 }}
               empty={<EmptyState icon={<FileText className="h-6 w-6" />} title="No documents yet" body="Upload policies, handbooks or reports so Ask can answer questions about them."

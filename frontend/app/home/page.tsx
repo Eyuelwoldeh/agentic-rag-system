@@ -120,7 +120,7 @@ export default function HomePage() {
               placeholder="Ask about your business, e.g. “How did revenue compare with last year?”"
               className="h-9 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
             <button type="submit" disabled={!q.trim()} aria-label="Ask"
-              className="grid h-9 w-9 place-items-center rounded bg-accent text-white hover:bg-accent-hover disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
+              className="grid h-9 w-9 place-items-center rounded bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40"><ArrowUp className="h-4 w-4" /></button>
           </form>
           {home && home.suggestions.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">

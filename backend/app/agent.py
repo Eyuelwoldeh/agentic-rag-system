@@ -175,7 +175,9 @@ def run(question: str, history: list[dict], user_id: int | None = None, email: s
                     yield {"type": "revising", "attempt": attempt + 1}
                     p.add_feedback(conv, f"A fact-checker reviewed your answer and found problems:\n{verdict.feedback}\n\n"
                                          "Gather more information with the tools if needed, then write the complete corrected "
-                                         "answer from scratch (it replaces the previous one).")
+                                         "answer from scratch (it replaces the previous one). Write it for the person who asked, "
+                                         "as if it were your first answer: never mention the fact-check, corrections, feedback "
+                                         "or a previous version.")
                 break  # this provider produced an answer
             except Exception as e:
                 reason = llm.unavailable_reason(e)

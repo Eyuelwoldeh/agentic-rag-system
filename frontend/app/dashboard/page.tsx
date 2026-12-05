@@ -28,7 +28,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboards" description="Pinned charts re-run their query when opened (cached for 15 minutes), so figures stay current without AI cost." />
+      <PageHeader wide title="Dashboards" description="Pinned charts re-run their query when opened (cached for 15 minutes), so figures stay current without AI cost." />
       <div className="border-b border-line bg-panel px-6">
         <div role="tablist" className="flex gap-6">
           {(["mine", "shared"] as const).map((t) => (

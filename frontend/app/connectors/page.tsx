@@ -56,7 +56,7 @@ export default function Connectors() {
 
   return (
     <>
-      <PageHeader title="Connectors" description="Connect the places your company's knowledge and data live. People only see results from sources they're allowed to access."
+      <PageHeader wide title="Connectors" description="Connect the places your company's knowledge and data live. People only see results from sources they're allowed to access."
         actions={<Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setPicking(true)}>Add connector</Button>} />
       <Page wide>
         <Panel title="Connections" description={cat ? (cat.interval_minutes > 0 ? `Knowledge sources re-sync every ${cat.interval_minutes} minutes, picking up only changes.` : "Automatic sync is off. Use Sync now.") : undefined} flush>

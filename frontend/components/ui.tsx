@@ -16,7 +16,7 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANT = {
-  primary: "bg-accent text-white hover:bg-accent-hover border border-transparent shadow-[inset_0_-1px_0_rgb(0_0_0/0.15)]",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover border border-transparent shadow-[inset_0_-1px_0_rgb(0_0_0/0.15)]",
   secondary: "bg-panel text-foreground border border-line hover:bg-hover shadow-raised",
   ghost: "text-text2 hover:bg-hover hover:text-foreground border border-transparent",
   danger: "bg-bad text-white hover:opacity-90 border border-transparent",
@@ -38,10 +38,12 @@ export function Button({ variant = "secondary", size = "md", icon, loading, clas
 
 /* ---------- page header: breadcrumb, title, one-line description, actions top-right ---------- */
 
-export function PageHeader({ title, description, actions }: { title: string; description?: React.ReactNode; actions?: React.ReactNode }) {
+/** `wide` must match the page body's <Page wide> so the header's edges line up with the content below. */
+export function PageHeader({ title, description, actions, wide }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; wide?: boolean }) {
   const here = locate(usePathname());
   return (
     <header className="border-b border-line bg-panel px-6 pt-4 pb-5">
+      <div className={wide ? "" : "max-w-6xl"}>
       {here && (
         <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1 text-xs text-muted">
           <Link href="/home" className="hover:text-foreground hover:underline">Home</Link>
@@ -57,12 +59,13 @@ export function PageHeader({ title, description, actions }: { title: string; des
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
+      </div>
     </header>
   );
 }
 
 export function Page({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
-  return <div className={`space-y-6 px-6 py-6 ${wide ? "" : "max-w-6xl"}`}>{children}</div>;
+  return <div className="px-6 py-6"><div className={`space-y-6 ${wide ? "" : "max-w-6xl"}`}>{children}</div></div>; // width matches PageHeader's
 }
 
 export function Panel({ title, description, actions, children, flush }: {
@@ -207,7 +210,7 @@ function Dialog({ d, close }: { d: DialogState; close: (v: string | boolean | nu
         </div>
         <div className="mt-2 grid grid-cols-2 border-t border-line">
           <button type="button" onClick={() => close(null)} className="h-12 bg-hover text-sm font-medium hover:bg-line">Cancel</button>
-          <button type="submit" autoFocus={!d.input} className={`h-12 text-sm font-medium text-white ${d.danger ? "bg-bad hover:opacity-90" : "bg-accent hover:bg-accent-hover"}`}>
+          <button type="submit" autoFocus={!d.input} className={`h-12 text-sm font-medium ${d.danger ? "bg-bad text-white hover:opacity-90" : "bg-accent text-on-accent hover:bg-accent-hover"}`}>
             {d.action}
           </button>
         </div>
