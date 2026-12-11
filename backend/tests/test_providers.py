@@ -3,6 +3,7 @@ from types import SimpleNamespace as NS
 
 import anthropic
 import httpx
+import openai
 import pytest
 
 from app import agent, llm, tools
@@ -156,3 +157,20 @@ def test_ai_settings_api(clean_settings, monkeypatch):
     r = c.put("/api/ai", json={"primary": "openai", "keys": {"openai": "sk-good"}, "models": {"openai": "gpt-5.4-mini"}})
     assert r.status_code == 200 and r.json()["keys"]["openai"] == "settings" and "sk-good" not in r.text
     assert c.get("/api/ai").json()["models"]["openai"] == "gpt-5.4-mini"
+
+
+def test_local_model_is_primary_and_fails_over(clean_settings, monkeypatch):
+    """LOCAL_LLM_URL puts the self-hosted model first; if its server is down, a configured cloud provider takes over."""
+    monkeypatch.setattr(llm, "LOCAL_URL", "")
+    llm.save_settings(keys={"openai": "sk-proj-x"})
+    assert [p.name for p in llm.providers()] == ["openai"]
+    monkeypatch.setattr(llm, "LOCAL_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setattr(llm, "LOCAL_MODEL", "qwen2.5-3b-instruct")
+    provs = llm.providers()
+    assert [p.name for p in provs] == ["local", "openai"] and provs[0].label == "Self-hosted (qwen2.5-3b-instruct)"
+    assert str(provs[0].client.base_url).startswith("http://127.0.0.1:9/v1") and provs[0].model == "qwen2.5-3b-instruct"
+    down = openai.APIConnectionError(request=httpx.Request("POST", "http://127.0.0.1:9/v1/chat/completions"))
+    assert llm.unavailable_reason(down) == "model server unreachable"
+    events = run_with(monkeypatch, [FakeProvider("local", error=down), FakeProvider("openai", text="Refunds within 30 days.")])
+    assert "model server unreachable" in next(e for e in events if e["type"] == "restart")["reason"]
+    assert events[-1]["answer"] == "Refunds within 30 days."

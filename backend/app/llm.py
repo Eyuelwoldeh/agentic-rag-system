@@ -1,7 +1,9 @@
-"""AI providers (Claude and ChatGPT) behind one interface, with settings an admin edits in the app.
+"""AI providers behind one interface: a self-hosted model (any OpenAI-compatible server, e.g. llama.cpp),
+plus Claude and ChatGPT, which an admin can enable in the app.
 
-Order of use: the admin's primary provider first, the other as automatic backup when the first is out of
-credits or its key stops working. API keys live encrypted in `app_settings` (env vars are a fallback).
+Order of use: the local model when LOCAL_LLM_URL is set, then the admin's primary cloud provider, then the other,
+each an automatic backup when the one before is unreachable, out of credits, or its key stops working.
+Cloud API keys live encrypted in `app_settings` (env vars are a fallback).
 """
 import json
 import os
@@ -18,6 +20,9 @@ PROVIDERS = {"anthropic": "Claude", "openai": "ChatGPT"}
 ENV_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
 DEFAULT_MODELS = {"anthropic": os.getenv("AGENT_MODEL", "claude-opus-5-5"), "openai": os.getenv("OPENAI_MODEL", "gpt-5.5")}
 CRITIC_MODELS = {"anthropic": os.getenv("CRITIC_MODEL", "claude-haiku-5-5")}  # OpenAI: same model checks itself
+LOCAL_URL = os.getenv("LOCAL_LLM_URL", "").rstrip("/")  # e.g. http://llm:8080/v1 ; empty = no local model
+LOCAL_MODEL = os.getenv("LOCAL_LLM_MODEL", "local")  # llama.cpp serves one model and ignores the name
+LOCAL_KEY = os.getenv("LOCAL_LLM_API_KEY", "")  # matches llama-server --api-key, if set
 EFFORT = os.getenv("AGENT_EFFORT", "medium")
 MAX_TURNS = 12
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -76,11 +81,12 @@ def list_models(provider: str, key: str | None = None) -> list[str]:
 
 
 def providers() -> list["Provider"]:
-    """Configured providers, primary first. A provider set to a model the admin hasn't allowed is not used."""
+    """Configured providers: the local model first, then cloud ones, primary first.
+    A cloud provider set to a model the admin hasn't allowed is not used."""
     s = ai_settings()
     lim = limits.settings()
     order = [s["primary"]] + [p for p in PROVIDERS if p != s["primary"]]
-    out = []
+    out: list[Provider] = [LocalProvider()] if LOCAL_URL else []
     for p in order:
         key = api_key(p)
         if key and limits.model_allowed(p, s["models"][p], lim):
@@ -93,6 +99,8 @@ def unavailable_reason(e: Exception) -> str | None:
     text = str(e).lower()
     if isinstance(e, (anthropic.AuthenticationError, openai.AuthenticationError)):
         return "API key rejected"
+    if isinstance(e, (openai.APIConnectionError, openai.InternalServerError)):  # local server down or overloaded
+        return "model server unreachable"
     if isinstance(e, (anthropic.PermissionDeniedError, openai.PermissionDeniedError)):
         return "no access to this model"
     if "credit balance" in text or "insufficient_quota" in text or "exceeded your current quota" in text:
@@ -166,7 +174,7 @@ class Provider:
 
     @property
     def label(self) -> str:
-        return PROVIDERS[self.name]
+        return PROVIDERS.get(self.name, self.name)
 
 
 # ---------- Claude ----------
@@ -330,3 +338,18 @@ class OpenAIProvider(Provider):
             raise RuntimeError("Fact-check returned no verdict")
         return parsed
 
+
+
+# ---------- self-hosted (llama.cpp, vLLM, Ollama: anything OpenAI-compatible) ----------
+
+class LocalProvider(OpenAIProvider):
+    """Same tool loop and fact-check as ChatGPT, against LOCAL_LLM_URL. llama-server needs --jinja for tool calls."""
+    name = "local"
+
+    def __init__(self, client=None):
+        super().__init__(LOCAL_KEY, LOCAL_MODEL, client or openai.OpenAI(base_url=LOCAL_URL, api_key=LOCAL_KEY or "none",
+                                                                        timeout=float(os.getenv("LOCAL_LLM_TIMEOUT", "300"))))
+
+    @property
+    def label(self) -> str:
+        return f"Self-hosted ({LOCAL_MODEL})"

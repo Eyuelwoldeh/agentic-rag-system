@@ -44,7 +44,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     const active = isActive(href, path);
     return (
       <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} title={mini ? label : undefined}
-        className={`relative flex h-8 items-center gap-2.5 rounded text-sm ${mini ? "justify-center px-0" : "px-2.5"} ${active ? "bg-selected font-medium text-foreground" : "text-text2 hover:bg-hover hover:text-foreground"}`}>
+        className={`relative flex h-8 items-center gap-2.5 rounded text-sm ${mini ? "justify-center px-0" : "px-2.5"} ${active ? "bg-selected font-medium text-accent" : "text-text2 hover:bg-hover hover:text-foreground"}`}>
         {active && <span className="absolute top-1 bottom-1 left-0 w-[3px] rounded-r bg-accent" aria-hidden />}
         <Icon className={`h-4 w-4 shrink-0 ${active ? "text-accent" : ""}`} aria-hidden />
         <span className={mini ? "sr-only" : "truncate"}>{label}</span>
@@ -160,7 +160,7 @@ function AccountMenu({ email, admin }: { email: string; admin: boolean }) {
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account"
         className="flex h-8 items-center gap-1 rounded pr-1 pl-1 text-shell-muted hover:bg-shell-hover hover:text-shell-fg">
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#5b6370] text-xs font-semibold text-white" aria-hidden>{email[0].toUpperCase()}</span>
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs font-semibold text-white" aria-hidden>{email[0].toUpperCase()}</span>
         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
       </button>
       {open && (
