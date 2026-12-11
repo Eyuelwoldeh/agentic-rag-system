@@ -289,6 +289,9 @@ class OpenAIProvider(Provider):
                 stream=True, stream_options={"include_usage": True})
             text, calls, finish = "", {}, None
             for chunk in stream:
+                timings = (getattr(chunk, "model_extra", None) or {}).get("timings")  # llama.cpp reports its own decode speed
+                if timings and timings.get("predicted_per_second"):
+                    usage.setdefault("decode_tps", []).append(float(timings["predicted_per_second"]))
                 if chunk.usage:
                     usage["input_tokens"] += chunk.usage.prompt_tokens or 0
                     usage["output_tokens"] += chunk.usage.completion_tokens or 0

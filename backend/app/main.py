@@ -1,4 +1,5 @@
 import json
+import os
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -9,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from . import agent, auth, comments, connectors, conversations, dashboards, datasources, insights, limits, llm, notify, oauth, ops, previews, slackbot, tableacl, versions, worker
 from . import alerts, export, metrics, reports
-from . import audit, audit_api, groups, scim, sso
+from . import audit, audit_api, groups, observability, scim, sso, usage
 from .db import connect, migrate
 from .groups import principals
 from .ingest import drop_tables, ingest_document, ingest_spreadsheet
@@ -23,7 +24,10 @@ async def lifespan(_app):
     yield
 
 
+observability.setup()
 app = FastAPI(title="Agentic RAG", lifespan=lifespan)
+if os.getenv("LOG_FORMAT") == "json":
+    app.middleware("http")(observability.access_log)
 app.middleware("http")(csrf_middleware)
 app.add_middleware(CORSMiddleware, allow_origins=[FRONTEND_URL], allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["content-type", "x-requested-with"])
@@ -45,6 +49,7 @@ app.include_router(sso.router)
 app.include_router(scim.router)
 app.include_router(audit_api.router)
 app.include_router(ops.router)
+app.include_router(usage.router)
 app.add_middleware(audit.ClientIP)
 
 MAX_UPLOAD = 25 * 1024 * 1024
@@ -86,20 +91,29 @@ def chat(req: ChatRequest, user: User = Depends(current_user)):
 # ---------- uploads & library (any signed-in user) ----------
 
 @app.post("/api/upload")
-async def upload(file: UploadFile, visibility: Literal["everyone", "private"] = Form("everyone"),
-                 user: User = Depends(current_user)):
+async def upload(file: UploadFile, visibility: str = Form("everyone"), user: User = Depends(current_user)):
+    """visibility: "everyone", "private" (only the uploader), or "group:<name>" (that group, plus the uploader)."""
+    if visibility == "everyone":
+        allowed = None
+    elif visibility == "private":
+        allowed = [user.email]
+    elif visibility.startswith("group:") and (visibility.lower() in principals(user.email) or
+                                               (user.role == "admin" and visibility.lower() in {g["principal"] for g in groups.my_groups(user)})):
+        allowed = [visibility.lower(), user.email]
+    else:
+        raise HTTPException(422, "Visibility must be everyone, private, or a group you belong to")
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "File too large (max 25MB)")
     name = (file.filename or "upload")[:200]
     try:
         if name.lower().endswith(SHEET_TYPES):
-            tables = ingest_spreadsheet(name, data, user_id=user.id, allowed=[user.email] if visibility == "private" else None)
+            tables = ingest_spreadsheet(name, data, user_id=user.id, allowed=allowed)
             previews.save_original(f"{user.id}:{name}", name, data, user.id)  # same identity the tables use
             audit.record("spreadsheet.upload", user, f"file:{name}", {"tables": [t["table"] for t in tables], "visibility": visibility})
             return {"kind": "tables", "visibility": visibility, "tables": tables}
         if name.lower().endswith(DOC_TYPES):
-            doc = ingest_document(name, data, user_id=user.id, allowed=[user.email] if visibility == "private" else None)
+            doc = ingest_document(name, data, user_id=user.id, allowed=allowed)
             previews.save_original(f"{user.id}:{name}", name, data, user.id)
             audit.record("document.upload", user, f"document:{doc.get('id')}", {"name": name, "visibility": visibility})
             return {"kind": "document", "visibility": visibility, **doc}

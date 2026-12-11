@@ -1,4 +1,4 @@
-import { BarChart3, BellRing, CalendarClock, History, House, LayoutDashboard, LibraryBig, MessageSquareText, Plug, ScrollText, Settings, Sigma } from "lucide-react";
+import { Activity, BarChart3, BellRing, CalendarClock, History, House, LayoutDashboard, LibraryBig, MessageSquareText, Plug, ScrollText, Settings, Sigma } from "lucide-react";
 
 export type NavItem = { href: string; label: string; Icon: typeof House; hint: string };
 export type NavSection = { label: string | null; admin?: boolean; items: NavItem[] };
@@ -22,6 +22,7 @@ export const SECTIONS: NavSection[] = [
   { label: "Administration", admin: true, items: [
     { href: "/connectors", label: "Connectors", Icon: Plug, hint: "Slack, Drive, warehouses and business systems" },
     { href: "/usage", label: "Usage", Icon: BarChart3, hint: "Questions, people and AI spend" },
+    { href: "/admin/metrics", label: "Service metrics", Icon: Activity, hint: "Requests, people, latency, errors" },
     { href: "/audit", label: "Audit log", Icon: ScrollText, hint: "Who did what, and when" },
   ] },
 ];

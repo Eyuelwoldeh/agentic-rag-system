@@ -69,6 +69,7 @@ export default function Login() {
           )}
         </form>
         {!setup && <p className="mt-4 text-xs text-muted">Forgot your password? Ask an administrator to reset it.</p>}
+        <p className="mt-2 text-xs text-muted">Access is by invitation. <a href="/privacy" className="text-accent hover:underline">What we store</a></p>
       </div>
     </main>
   );

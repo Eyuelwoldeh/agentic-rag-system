@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from . import audit, notify
 from .db import connect
-from .security import User, require_admin
+from .security import current_user, User, require_admin
 
 router = APIRouter()
 PREFIX = "group:"
@@ -115,6 +115,16 @@ def _group_name(group_id: int) -> str:
     if not row:
         raise HTTPException(404, "Group not found")
     return row[0]
+
+
+@router.get("/api/groups/mine")
+def my_groups(user: User = Depends(current_user)):
+    """Groups this person can share uploads with: their own, or every group for an admin."""
+    with connect() as conn:
+        rows = conn.execute("SELECT name FROM groups ORDER BY lower(name)").fetchall() if user.role == "admin" else conn.execute(
+            "SELECT g.name FROM groups g JOIN group_members m ON m.group_id = g.id WHERE m.user_id = %s ORDER BY lower(g.name)",
+            (user.id,)).fetchall()
+    return [{"name": r[0], "principal": PREFIX + r[0].lower()} for r in rows]
 
 
 @router.get("/api/groups")

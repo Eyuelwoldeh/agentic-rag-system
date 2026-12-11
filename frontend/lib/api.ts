@@ -8,7 +8,7 @@ export async function api(path: string, init: RequestInit = {}): Promise<Respons
   headers.set("x-requested-with", "agentic-rag");
   if (init.body && typeof init.body === "string" && !headers.has("content-type")) headers.set("content-type", "application/json");
   const res = await fetch(`${API}${path}`, { ...init, headers, credentials: "include" });
-  if (res.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/login")) {
+  if (res.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/login") && location.pathname !== "/privacy") {
     location.href = "/login";
   }
   return res;

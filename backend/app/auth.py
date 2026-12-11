@@ -5,7 +5,7 @@ import secrets
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from . import audit, sso
+from . import audit, sso, usage
 from .db import connect
 from .security import (SESSION_COOKIE, User, check_password_policy, clear_failures, create_session, current_user,
                        delete_session, hash_password, record_failure, require_admin, set_session_cookie, throttle,
@@ -72,6 +72,7 @@ def login(body: Credentials, request: Request, response: Response):
         raise HTTPException(403, "Your organization requires single sign-on. Use Sign in with SSO.")
     set_session_cookie(response, create_session(row[0]))
     audit.record("user.login", user, f"user:{row[0]}", {"method": "password"})
+    usage.record("sign_in", row[0])
     return {"id": row[0], "email": email, "role": row[2]}
 
 

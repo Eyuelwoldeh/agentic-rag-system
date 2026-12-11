@@ -2,6 +2,7 @@
 import json
 import os
 import tomllib
+import urllib.request
 from pathlib import Path
 from typing import Literal
 
@@ -43,7 +44,23 @@ def health(response: Response):
     except Exception:
         response.status_code = 503
         return {"ok": False, "db": False, "version": VERSION}
-    return {"ok": True, "db": True, "migrations": migrations, "worker": w, "version": VERSION}
+    model = model_status()
+    ok = model is None or model["ok"]
+    if not ok:
+        response.status_code = 503  # uptime checks should alert when answers can't be produced
+    return {"ok": ok, "db": True, "model": model, "migrations": migrations, "worker": w, "version": VERSION}
+
+
+def model_status() -> dict | None:
+    """The self-hosted model server, if one is configured (llama.cpp answers GET /health)."""
+    if not llm.LOCAL_URL:
+        return None
+    url = llm.LOCAL_URL.removesuffix("/v1") + "/health"
+    try:
+        with urllib.request.urlopen(url, timeout=3) as r:
+            return {"ok": r.status == 200, "name": llm.LOCAL_MODEL}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "name": llm.LOCAL_MODEL, "error": str(e)[:120]}
 
 
 # ---------- background jobs (admin) ----------
@@ -83,6 +100,8 @@ def purge() -> dict:
             out["conversations"] = conn.execute(
                 "DELETE FROM conversations c WHERE c.updated_at < now() - make_interval(days => %s) "
                 "AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.conversation_id = c.id)", (s.questions_days,)).rowcount
+            out["usage_events"] = conn.execute("DELETE FROM usage_events WHERE at < now() - make_interval(days => %s)",
+                                               (s.questions_days,)).rowcount
         if s.notifications_days:
             out["notifications"] = conn.execute("DELETE FROM notifications WHERE created_at < now() - make_interval(days => %s)",
                                                 (s.notifications_days,)).rowcount

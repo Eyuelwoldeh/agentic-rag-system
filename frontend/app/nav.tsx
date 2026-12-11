@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -171,6 +171,9 @@ function AccountMenu({ email, admin }: { email: string; admin: boolean }) {
           </div>
           <Link role="menuitem" href="/settings" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-hover">
             <Settings className="h-4 w-4 text-muted" aria-hidden />Settings
+          </Link>
+          <Link role="menuitem" href="/privacy" onClick={() => setOpen(false)} className="flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-hover">
+            <ShieldCheck className="h-4 w-4 text-muted" aria-hidden />Privacy
           </Link>
           <button role="menuitem" onClick={signOut} className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-hover">
             <LogOut className="h-4 w-4 text-muted" aria-hidden />Sign out

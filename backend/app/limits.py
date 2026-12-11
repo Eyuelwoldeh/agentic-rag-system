@@ -3,6 +3,7 @@
 Stored in app_settings['limits']; 0 or an empty list means no limit.
 """
 import json
+import os
 import re
 import threading
 import time
@@ -20,7 +21,7 @@ def settings() -> dict:
     with connect() as conn:
         row = conn.execute("SELECT value FROM app_settings WHERE key = 'limits'").fetchone()
     v = (row[0] if row else None) or {}
-    return {"daily_tokens": int(v.get("daily_tokens") or 0), "per_minute": int(v.get("per_minute") or 0),
+    return {"daily_tokens": int(v.get("daily_tokens") or 0), "per_minute": int(v.get("per_minute", os.getenv("DEFAULT_QUESTIONS_PER_MINUTE", 0)) or 0),
             "allowed_models": {p: list((v.get("allowed_models") or {}).get(p) or []) for p in PROVIDERS}}
 
 

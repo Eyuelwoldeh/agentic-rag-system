@@ -1,22 +1,24 @@
-# Production stack: Postgres (pgvector), API, background worker, web.
+# Production stack on one VM: Caddy (HTTPS), web, API, worker, Postgres (pgvector), llama.cpp, nightly backups.
+# Full walkthrough: DEPLOY.md.
 #
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 #
 # Environment (in .env.prod):
+#   DOMAIN              required. Public hostname, e.g. myrag.duckdns.org. Caddy gets the HTTPS certificate for it.
+#   ACME_EMAIL          required. Let's Encrypt expiry notices go here.
 #   POSTGRES_PASSWORD   required. Password for the `rag` database user.
 #   SECRETS_KEY         required. Encrypts stored tokens and API keys. Generate once and back it up:
-#                       python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-#   PUBLIC_URL          required. Public URL of the API, e.g. https://api.example.com (https turns on secure cookies).
-#   FRONTEND_URL        required. Public URL of the web app, e.g. https://rag.example.com (CORS and redirects).
-#   ANTHROPIC_API_KEY   optional. Can also be set in Settings, AI model.
-#   OPENAI_API_KEY      optional. Same.
-#   AGENT_MODEL, CRITIC_MODEL, OPENAI_MODEL   optional model overrides.
+#                       python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+#   LLM_MODEL_REPO      optional, default Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M (downloaded from Hugging Face on first start).
+#   LLM_MODEL_NAME      optional, default qwen2.5-3b-instruct (shown in the app and in metrics).
+#   LLM_THREADS         optional, default 2 (one per OCPU; Oracle Always Free A1 is 2 OCPU / 12 GB as of mid-2026).
+#   SENTRY_DSN          optional. Errors go to Sentry when set.
+#   ANTHROPIC_API_KEY, OPENAI_API_KEY   optional backups; can also be set in Settings, AI model.
 #   SYNC_INTERVAL_MINUTES   optional, default 30. How often connectors re-sync (0 turns it off).
-#   DB_POOL_MAX         optional, default 10. Database connections per process.
-#   WORKER_CONCURRENCY  optional, default 2. Jobs each worker runs at once.
+#   BACKUP_KEEP_DAYS    optional, default 14.
 #
-# Only the web (3000) and API (8000) ports are published; put a TLS-terminating proxy in front of both.
-# The database is reachable only inside this network. Migrations run automatically when the API or worker starts.
+# Only Caddy publishes ports (80, 443). The API, web app, model server and database are reachable only inside this
+# network. Migrations run automatically when the API or worker starts.
 
 x-backend: &backend
   image: agentic-rag-api
@@ -29,19 +31,35 @@ x-backend: &backend
     # Read-only role created by db/migrations/001_init.sql (SELECT on schema `data` only).
     READER_DATABASE_URL: postgresql://rag_reader:rag_reader@db:5432/rag
     SECRETS_KEY: ${SECRETS_KEY:?set SECRETS_KEY}
-    PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}
-    FRONTEND_URL: ${FRONTEND_URL:?set FRONTEND_URL}
+    PUBLIC_URL: https://${DOMAIN:?set DOMAIN}
+    FRONTEND_URL: https://${DOMAIN:?set DOMAIN}
+    LOCAL_LLM_URL: http://llm:8080/v1
+    LOCAL_LLM_MODEL: ${LLM_MODEL_NAME:-qwen2.5-3b-instruct}
+    LOCAL_LLM_TIMEOUT: ${LLM_TIMEOUT:-600}
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-    AGENT_MODEL: ${AGENT_MODEL:-claude-opus-5-5}
-    CRITIC_MODEL: ${CRITIC_MODEL:-claude-haiku-5-5}
-    OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.5}
     SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-30}
     DB_POOL_MAX: ${DB_POOL_MAX:-10}
     WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
     WORKER_MODE: external  # the API only queues jobs; the worker service runs them
+    LOG_FORMAT: json
+    DEFAULT_QUESTIONS_PER_MINUTE: ${QUESTIONS_PER_MINUTE:-5}  # per person; admins can change it in Settings
+    SENTRY_DSN: ${SENTRY_DSN:-}
 
 services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api, web]
+
   db:
     image: pgvector/pgvector:pg16
     restart: unless-stopped
@@ -57,12 +75,27 @@ services:
       timeout: 5s
       retries: 20
 
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    # One request at a time (-np 1) with a context large enough for the agent's tool results.
+    command: >-
+      -hf ${LLM_MODEL_REPO:-Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M} --alias ${LLM_MODEL_NAME:-qwen2.5-3b-instruct}
+      --jinja -c 32768 -np 1 -t ${LLM_THREADS:-2} --host 0.0.0.0 --port 8080
+    volumes:
+      - llm_models:/root/.cache/llama.cpp
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 600s  # first start downloads the model
+
   api:
     <<: *backend
     build:
       context: .
       dockerfile: backend/Dockerfile
-    ports: ["8000:8000"]
 
   worker:
     <<: *backend
@@ -76,9 +109,35 @@ services:
     build:
       context: frontend
       args:
-        NEXT_PUBLIC_API_URL: ${PUBLIC_URL:?set PUBLIC_URL}
+        NEXT_PUBLIC_API_URL: https://${DOMAIN:?set DOMAIN}
     depends_on: [api]
-    ports: ["3000:3000"]
+
+  backup:
+    # Nightly pg_dump at 03:00 UTC to ./backups on the VM disk, keeping BACKUP_KEEP_DAYS days.
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          now=$$(date -u +%s); next=$$(date -u -d "03:00" +%s)
+          [ "$$next" -le "$$now" ] && next=$$(date -u -d "tomorrow 03:00" +%s)
+          sleep $$((next - now))
+          f=/backups/rag-$$(date -u +%F).dump
+          if pg_dump -h db -U rag -d rag -Fc -f "$$f.tmp"; then mv "$$f.tmp" "$$f"; echo "backup ok $$f"; else echo "backup FAILED"; rm -f "$$f.tmp"; fi
+          find /backups -name 'rag-*.dump' -mtime +$$KEEP_DAYS -delete
+        done
 
 volumes:
   pgdata:
+  llm_models:
+  caddy_data:
+  caddy_config:

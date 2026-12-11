@@ -4,6 +4,7 @@ import os
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from . import usage
 from .db import connect
 from .security import User, current_user, require_admin
 
@@ -27,6 +28,7 @@ def feedback(run_id: int, body: Feedback, user: User = Depends(current_user)):
                                (body.value, body.note.strip() or None, run_id, user.id)).fetchone()
     if not updated:
         raise HTTPException(404, "Run not found")
+    usage.record("feedback", user.id, value=body.value)
     return {"ok": True}
 
 

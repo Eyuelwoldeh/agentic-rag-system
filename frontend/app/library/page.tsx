@@ -21,7 +21,8 @@ export default function LibraryPage() {
   const router = useRouter();
   const { confirm, toast } = useUI();
   const [lib, setLib] = useState<Library | null>(null);
-  const [visibility, setVisibility] = useState<"everyone" | "private">("everyone");
+  const [visibility, setVisibility] = useState("everyone"); // "everyone" | "private" | "group:<name>"
+  const [groups, setGroups] = useState<{ name: string; principal: string }[]>([]);
   const [uploading, setUploading] = useState<"sheets" | "docs" | null>(null);
   const [preview, setPreview] = useState<{ kind: "sheet"; name: string } | { kind: "doc"; id: number } | null>(null);
   const sheetInput = useRef<HTMLInputElement>(null);
@@ -32,6 +33,7 @@ export default function LibraryPage() {
   const load = useCallback(() => apiJson<Library>("/api/sources").then(setLib).catch((e) => toast(e.message, "error")), [toast]);
   useEffect(() => {
     load();
+    apiJson<{ name: string; principal: string }[]>("/api/groups/mine").then(setGroups).catch(() => setGroups([]));
   }, [load]);
 
   async function upload(files: FileList | null, kind: "sheets" | "docs") {
@@ -147,9 +149,10 @@ export default function LibraryPage() {
         actions={
           <label className="flex items-center gap-2 text-xs text-text2">
             New uploads visible to
-            <select value={visibility} onChange={(e) => setVisibility(e.target.value as "everyone" | "private")} className="h-8 rounded border border-line bg-panel px-2 text-sm text-foreground">
+            <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="h-8 rounded border border-line bg-panel px-2 text-sm text-foreground">
               <option value="everyone">Everyone</option>
               <option value="private">Only me</option>
+              {groups.map((g) => <option key={g.principal} value={g.principal}>{g.name} (group)</option>)}
             </select>
           </label>
         } />

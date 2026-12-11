@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-from . import audit
+from . import audit, usage
 from .connectors import base
 from .db import connect
 from .security import (FRONTEND_URL, PUBLIC_URL, SECURE_COOKIES, User, create_session, decrypt, encrypt, hash_password,
@@ -188,6 +188,7 @@ def callback(request: Request, state: str = "", code: str = "", error: str = "",
     if user[2]:
         return fail("Your account is deactivated. Contact an administrator.", email)
     audit.record("user.sso_login", User(id=user[0], email=email, role=user[1]), f"user:{user[0]}", {"issuer": s["issuer"]})
+    usage.record("sign_in", user[0])
     resp = RedirectResponse(f"{FRONTEND_URL}/", 303)
     resp.delete_cookie(STATE_COOKIE, path="/api/sso/")
     set_session_cookie(resp, create_session(user[0]))

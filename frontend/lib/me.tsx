@@ -11,7 +11,7 @@ export const useMe = () => useContext(MeContext);
 export function MeProvider({ children }: { children: React.ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const path = usePathname();
-  const onLogin = path.startsWith("/login");
+  const onLogin = path.startsWith("/login") || path === "/privacy"; // public pages: no sign-in needed
 
   useEffect(() => {
     if (onLogin) return;

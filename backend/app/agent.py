@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from . import analysis, llm, tools
+from . import analysis, llm, tools, usage as usage_events
 from .db import connect
 from .groups import principals
 from .guardrails import check_input, redact
@@ -133,7 +133,7 @@ def run(question: str, history: list[dict], user_id: int | None = None, email: s
     usage = {"input_tokens": 0, "output_tokens": 0}
     log: list[dict] = []
     steps: list[dict] = []  # what the page shows under "How this answer was produced", saved to redraw it later
-    answer, verdict, attempt, used_model = "", None, 0, None
+    answer, verdict, attempt, used_model, used_provider, failed = "", None, 0, None, None, False
 
     def drain(gen):  # forward events, capture the generator's return value
         nonlocal answer
@@ -157,7 +157,7 @@ def run(question: str, history: list[dict], user_id: int | None = None, email: s
             try:
                 for attempt in range(1, MAX_ATTEMPTS + 1):
                     yield from drain(p.loop(conv, ctx, evidence, usage, system_prompt(p), mcp))
-                    used_model = p.model
+                    used_model, used_provider = p.model, p.name
                     yield {"type": "sources", "items": ctx.sources}
                     try:
                         verdict = p.review(q, answer, evidence, usage, Verdict)
@@ -196,6 +196,7 @@ def run(question: str, history: list[dict], user_id: int | None = None, email: s
             yield from drain(_computed_analysis(analyze, why, ctx) if analyze else _search_only(q, why, ctx))
             yield {"type": "sources", "items": ctx.sources}
     except Exception as e:
+        failed = True
         log.append({"type": "error", "message": str(e)})
         yield {"type": "error", "message": str(e)}
 
@@ -215,6 +216,10 @@ def run(question: str, history: list[dict], user_id: int | None = None, email: s
         ).fetchone()[0]
         if conversation_id:
             conn.execute("UPDATE conversations SET updated_at = now() WHERE id = %s", (conversation_id,))
+    tps = usage.pop("decode_tps", [])
+    usage_events.record("question", user_id, ok=not failed and bool(answer), latency_ms=latency_ms, provider=used_provider,
+                        model=used_model, input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"],
+                        decode_tokens_per_s=sum(tps) / len(tps) if tps else None)
     yield {"type": "done", "run_id": run_id, "answer": answer, "latency_ms": latency_ms, "attempts": attempt,
            "verified": bool(verdict and verdict.passed), "memory": memory, **usage}
 
