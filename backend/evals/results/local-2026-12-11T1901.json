@@ -1,0 +1,690 @@
+{
+ "provider": "local",
+ "model": "qwen2.5-3b-instruct",
+ "judge_model": "qwen2.5-3b-instruct",
+ "ran_at_utc": "2026-12-11 19:01",
+ "smoke": false,
+ "summary": {
+  "cases": 14,
+  "passed": "7/14 (50%)",
+  "facts": "5/9 (56%)",
+  "citations_valid": "14/14 (100%)",
+  "expected_source_cited": "3/10 (30%)",
+  "behavior": "14/14 (100%)",
+  "judge_correct": "12/14 (86%)",
+  "latency_p50_s": 94.4,
+  "latency_p95_s": 435.8,
+  "output_tokens_per_wall_s": 7.1,
+  "tokens_in": 301988,
+  "tokens_out": 13224
+ },
+ "cases": [
+  {
+   "id": "pto",
+   "as": "owner",
+   "kind": "answer",
+   "q": "How many PTO days do full-time employees get?",
+   "score": {
+    "facts": false,
+    "facts_found": "0/1",
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly addresses the question by mentioning the need to look at payroll and compensation data, and provides a query to check the structure and data in the `payroll_and_compensation_2026_confidential` table."
+   },
+   "result": {
+    "tools": [
+     "query_metric",
+     "list_metrics",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "list_data_sources",
+     "describe_tables"
+    ],
+    "sources": [],
+    "errors": [],
+    "restarts": [],
+    "answer": "To determine how many PTO days full-time employees get, we need to look at the data on payroll and compensation. Let's start by checking the structure and some data points from the `payroll_and_compensation_2026_confidential` table.\n\nI'll first run a query to see what columns are present and a few rows of data:\n\n```sql\nSELECT * FROM `payroll_and_compensation_2026_confidential` LIMIT 5;\n```\n\nThis will help us verify the structure and understand the data in the table. Let's execute this query to check the structure and data.",
+    "verified": false,
+    "latency_ms": 196935,
+    "attempts": 3,
+    "input_tokens": 73012,
+    "output_tokens": 2541
+   }
+  },
+  {
+   "id": "espresso",
+   "as": "member",
+   "kind": "answer",
+   "q": "What's the espresso recipe?",
+   "score": {
+    "facts": true,
+    "facts_found": "2/2",
+    "citations_valid": true,
+    "expected_source_cited": true,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer provides the dosage and extraction time for espresso, which are correct components of an espresso recipe."
+   },
+   "result": {
+    "tools": [
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Barista onboarding checklist.md"
+     },
+     {
+      "label": "S2",
+      "document": "Caf\u00e9 opening and closing procedures.md"
+     },
+     {
+      "label": "S3",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S4",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S5",
+      "document": "Wholesale account review - Bean and Bloom Market (May 2026).md"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "The espresso recipe is as follows:\n\n- Dosage: 18g in, 38g out\n- Extraction time: 27\u201332 seconds\n\nYou should dial in the recipe every morning and after any grinder change. The recipe can be found in the barista onboarding checklist of uploaded files [S1].",
+    "verified": true,
+    "latency_ms": 28394,
+    "attempts": 1,
+    "input_tokens": 8489,
+    "output_tokens": 256
+   }
+  },
+  {
+   "id": "dogs",
+   "as": "owner",
+   "kind": "not_found",
+   "q": "What's our policy on bringing dogs into the caf\u00e9?",
+   "score": {
+    "facts": null,
+    "facts_found": null,
+    "citations_valid": true,
+    "expected_source_cited": null,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly states that the documents do not contain a specific policy on bringing dogs into the caf\u00e9 and provides a logical next step to find the current policy."
+   },
+   "result": {
+    "tools": [
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Caf\u00e9 opening and closing procedures.md"
+     },
+     {
+      "label": "S2",
+      "document": "Owner memo - 2027 plans (CONFIDENTIAL).md"
+     },
+     {
+      "label": "S3",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S4",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S5",
+      "document": "Employee Handbook 2026.pdf"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "Based on the information from the documents, there is no specific policy on bringing dogs into our caf\u00e9. The documents we have cover the year up to September 2026 and do not provide any details about this policy. \n\nIt's possible that the policy may have changed since these documents were written or it could be a matter that is not commonly addressed in these files. To find out the current policy, it would be best to check the most recent documents or reach out to the caf\u00e9 management team. \n\nIf you need more information or analysis, please let me know.",
+    "verified": true,
+    "latency_ms": 356550,
+    "attempts": 2,
+    "input_tokens": 15058,
+    "output_tokens": 504
+   }
+  },
+  {
+   "id": "discount",
+   "as": "member",
+   "kind": "answer",
+   "q": "What employee discount do we get?",
+   "score": {
+    "facts": true,
+    "facts_found": "1/1",
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer provides a detailed explanation of the employee discount policy at Ridgeline Coffee Co., including the changes from 30% to 50% off drinks and food, and the 30% discount on retail bags and subscriptions starting in 2026. It also directs the reader to the most recent document for a complete"
+   },
+   "result": {
+    "tools": [
+     "list_metrics",
+     "analyze_spreadsheet",
+     "search_documents",
+     "analyze_spreadsheet",
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Employee Handbook 2024.pdf"
+     },
+     {
+      "label": "S2",
+      "document": "Employee Handbook 2024.pdf"
+     },
+     {
+      "label": "S3",
+      "document": "Employee Handbook 2026.pdf"
+     },
+     {
+      "label": "S4",
+      "document": "Barista onboarding checklist.md"
+     },
+     {
+      "label": "S5",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S6",
+      "document": "Employee Handbook 2026.pdf"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "Based on the information found in the documents, the employee discount at Ridgeline Coffee Co. was initially 30% off for drinks, food, and retail bags at all locations. One free drink per shift was offered, and employees also received a free 12oz bag of coffee each month.\n\nHowever, starting in 2026, the discount policy was updated, offering a 50% discount for drinks and food, and 30% off retail bags and subscriptions. One free drink per shift, plus a free 12oz bag of coffee each month, was still available.\n\nTo get a complete picture, please refer to the most recent document, the `Employee Handbook 2026.pdf`. If you need more details or a chart of these discounts over time, we can run additional analyses.\n\nWould you like to see a chart of these discounts for the years 2024 and 2026? If so, could you specify the exact discounts and the time period you're interested in?",
+    "verified": true,
+    "latency_ms": 145835,
+    "attempts": 3,
+    "input_tokens": 39934,
+    "output_tokens": 1274
+   }
+  },
+  {
+   "id": "parental",
+   "as": "member",
+   "kind": "answer",
+   "q": "Do I get parental leave, and how long is it?",
+   "score": {
+    "facts": true,
+    "facts_found": "1/1",
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly states that Ridgeline Coffee Co. provides 6 weeks of paid parental leave after 6 months of employment."
+   },
+   "result": {
+    "tools": [
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Employee Handbook 2026.pdf"
+     },
+     {
+      "label": "S2",
+      "document": "Employee Handbook 2024.pdf"
+     },
+     {
+      "label": "S3",
+      "document": "Employee Handbook 2026.pdf"
+     },
+     {
+      "label": "S4",
+      "document": "Employee Handbook 2024.pdf"
+     },
+     {
+      "label": "S5",
+      "document": "Barista onboarding checklist.md"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "Based on our documents, Ridgeline Coffee Co. recently updated their parental leave policy as of 2026. New employees after 6 months of employment are eligible for 6 weeks of paid parental leave at full pay.\n\nHere is the relevant passage from the [Employee Handbook 2026](Employee Handbook 2026.pdf):\n\n> \"After 6 months of employment, employees receive 6 weeks of paid parental leave at full pay.\"\n\nTo provide a more detailed answer, I have analyzed the latest document where this information was found. If you have any specific questions or need more details, please let me know!",
+    "verified": true,
+    "latency_ms": 36185,
+    "attempts": 1,
+    "input_tokens": 8606,
+    "output_tokens": 241
+   }
+  },
+  {
+   "id": "closing",
+   "as": "member",
+   "kind": "answer",
+   "q": "What do I do when closing the caf\u00e9?",
+   "score": {
+    "facts": null,
+    "facts_found": null,
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer provides a list of common areas related to closing a caf\u00e9 and asks for clarification, which aligns with the requirement to answer the question from the company's documents."
+   },
+   "result": {
+    "tools": [],
+    "sources": [],
+    "errors": [],
+    "restarts": [],
+    "answer": "Sure, I can help you with the specific needs related to closing the caf\u00e9. Could you please clarify which aspect of closing the caf\u00e9 you need more information on? Here are some common areas that might require attention:\n\n- Calculating the profit or loss for the period.\n- Understanding the sales trend during the last few months.\n- Identifying the most profitable products or services.\n- Forecasting sales if you plan to open another caf\u00e9.\n- Determining the cost of closing and how much to set aside for the next opening.\n- Analyzing the customer feedback or sales data to improve operations.\n\nIf you have a specific question or need more details on one of these areas, please let me know, and I will gather the necessary information and provide a complete answer.",
+    "verified": true,
+    "latency_ms": 30042,
+    "attempts": 2,
+    "input_tokens": 6163,
+    "output_tokens": 407
+   }
+  },
+  {
+   "id": "riverside",
+   "as": "owner",
+   "kind": "answer",
+   "q": "Why did Riverside revenue drop in July and August?",
+   "score": {
+    "facts": true,
+    "facts_found": "1/1",
+    "citations_valid": true,
+    "expected_source_cited": true,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly identifies construction work as the reason for the revenue drop in July and August, and provides relevant details such as the 30% drop in transactions and the estimated recovery period."
+   },
+   "result": {
+    "tools": [
+     "search_documents",
+     "create_chart",
+     "run_sql"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Owner memo - 2027 plans (CONFIDENTIAL).md"
+     },
+     {
+      "label": "S2",
+      "document": "Ops update - Riverside road construction (July 2026).md"
+     },
+     {
+      "label": "S3",
+      "document": "Team meeting notes - September 2026.md"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "I encountered an error while trying to fetch the weekly sales data for Riverside. Let's proceed without the chart and focus on the insights based on the available information.\n\nHere are the key points:\n\n1. **30% Drop in Transactions:** In the three days before the street re-opening in July, Riverside had a 30% drop in transactions compared to the same week last year. [S2]\n\n2. **Recovery Expected:** Riverside caf\u00e9 manager Marcus Bell estimated that sales would recover within a few weeks after the street reopens. [S2]\n\n3. **Shifts Rescheduled:** To mitigate the impact, the caf\u00e9 moved one barista shift from Riverside to the Airport caf\u00e9 during the detour period. [S2]\n\nGiven the lack of precise sales data, here are some recommended next steps:\n\n1. **Monitor Sales Closely:** Continuously track sales performance and compare July and August sales to historical data. Use this data to assess the full impact of the detour and identify if there are any other factors that may be affecting Riverside's performance.\n\n2. **Communication Plan:** Develop a communication plan for customers and employees about the construction work and any temporary measures being taken to minimize disruption.\n\n3. **Flexible Staffing:** Ensure that staff scheduling is flexible to handle unexpected dips in sales and adapt to the detour period.\n\nHere is a summary of the insights:\n\n- Riverside's revenue dropped in July and August due to construction work, resulting in a 30% drop in transactions.\n- The caf\u00e9 manager estimated that sales would recover within a few weeks after the street reopens.\n- The caf\u00e9 manager moved one barista shift from Riverside to the Airport caf\u00e9 during the detour period.\n\nRecommendations:\n\n1. Monitor sales closely and compare with historical data to assess the full impact of the detour.\n2. Develop a communication plan to inform customers and employees about the construction work and temporary measures.\n3. Ensure flexible staffing to handle any dips in sales during the detour period.",
+    "verified": true,
+    "latency_ms": 70563,
+    "attempts": 1,
+    "input_tokens": 15696,
+    "output_tokens": 892
+   }
+  },
+  {
+   "id": "channel",
+   "as": "owner",
+   "kind": "answer",
+   "q": "Which channel grew the most this year, and why?",
+   "score": {
+    "facts": false,
+    "facts_found": "1/2",
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly identifies that the decline in both the Wholesale and Online channels in 2026-09 was mainly due to the loss of Bean and Bloom Market, which represented 42% of Ridgeline's wholesale revenue. The answer also correctly states that the price increase in green coffee from Andes Green"
+   },
+   "result": {
+    "tools": [
+     "list_data_sources",
+     "analyze_spreadsheet",
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Wholesale account review - Bean and Bloom Market (May 2026).md"
+     },
+     {
+      "label": "S2",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S3",
+      "document": "Supplier notice - Andes Green Coffee price increase.pdf"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "### Insights from the Documents\n\n#### 2026-09 Wholesale Issue\n1. **Reason for the Decline**:\n   - [S1] Document: \"Wholesale account review - Bean and Bloom Market (May 2026)\"\n     - Bean & Bloom Market, Bean and Bloom Market's largest wholesale account (42% of wholesale revenue, approximately $10,500 per month), ended their agreement on May 20, 2026.\n     - Bean and Bloom moved their private-label coffee to a national roaster offering prices about 15% lower than Ridgeline's.\n   - [S2] Document: \"Team meeting notes - September 2026\"\n     - Ridgeline saw a drop in the Wholesale revenue from about $25,000 to about $14,500 per month until they replace the account.\n     - Wholesale was about 42% of their revenue.\n   - [S3] Document: \"Supplier notice - Andes Green Coffee price increase.pdf\"\n     - The supplier, Andes Green Coffee Importers, notified Ridgeline about a 18% increase in green coffee prices from April 1, 2026. Ridgeline\u2019s blended price of $4.85 per pound will increase to $5.72 per pound.\n     - Contracts signed before March 15, 2026 for delivery through June 30, 2026 will be honored at current pricing for up to 40% of the monthly volume.\n     - Alternative origins in Peru and Honduras are suggested, which would reduce the impact to approximately 11%.\n\n2. **Impact**:\n   - Bean and Bloom Market was a significant contributor to Ridgeline's wholesale revenue. The sudden loss of this account impacted Ridgeline's revenue in May and into September 2026, with a drop from approximately $25,000 to about $14,500 per month.\n   \n3. **Next Steps**:\n   - The team decided to replace the lost revenue by pitching three regional grocers (Fieldstone, Corner Pantry, Hillside Co-op) in June and offering office coffee subscriptions to nearby businesses.\n   - The owner is also considering renewing the Riverside lease and testing alternative green coffee origins.\n   - The team plans to replace half of the lost revenue by the end of Q4 2026.\n\n### 2026-08 Online Channel\nNo direct documents explaining the decline in the Online channel from 2026-08 to 2026-08 are available. We should continue searching for relevant notes or memos from those months.\n\n---\n\n### Conclusion\nThe decline in the Wholesale and Online channels in 2026-09 was mainly due to the loss of Bean and Bloom Market, which represented 42% of Ridgeline's wholesale revenue. The price increase in green coffee from Andes Green Coffee Importers and the loss of this significant customer led to a substantial revenue drop in September 2026.\n\nFor the Online channel, we need to find more specific documents explaining the decline from 2026-08 to 2026-08.",
+    "verified": true,
+    "latency_ms": 118324,
+    "attempts": 1,
+    "input_tokens": 16925,
+    "output_tokens": 1211
+   }
+  },
+  {
+   "id": "wholesale",
+   "as": "owner",
+   "kind": "answer",
+   "q": "What happened to our wholesale revenue?",
+   "score": {
+    "facts": false,
+    "facts_found": "0/1",
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer provides context about analyzing wholesale revenue data and offers to proceed with the analysis, which aligns with the question asked."
+   },
+   "result": {
+    "tools": [
+     "list_data_sources"
+    ],
+    "sources": [],
+    "errors": [],
+    "restarts": [],
+    "answer": "Based on the uploaded spreadsheets, we can analyze the wholesale revenue data. Let's start by looking at the sales data, which includes product sales. We will focus on the 'sales_2025_2026_product_sales' sheet. Would you like to proceed with this analysis or do you have a specific question about the data?",
+    "verified": true,
+    "latency_ms": 13367,
+    "attempts": 1,
+    "input_tokens": 6085,
+    "output_tokens": 136
+   }
+  },
+  {
+   "id": "online_complaints",
+   "as": "owner",
+   "kind": "answer",
+   "q": "Why are customers complaining about online orders in September?",
+   "score": {
+    "facts": true,
+    "facts_found": "1/1",
+    "citations_valid": true,
+    "expected_source_cited": true,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly addresses the question by explaining that customers are complaining about online orders in September due to delivery problems after switching shipping carriers. It also provides key insights, recommendations, and caveats that align with the provided context."
+   },
+   "result": {
+    "tools": [
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S2",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S3",
+      "document": "Employee Handbook 2024.pdf"
+     },
+     {
+      "label": "S4",
+      "document": "Wholesale account review - Bean and Bloom Market (May 2026).md"
+     },
+     {
+      "label": "S5",
+      "document": "Barista onboarding checklist.md"
+     },
+     {
+      "label": "S6",
+      "document": "Employee Handbook 2026.pdf"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "Based on the documents found in September 2026, customers are complaining about online orders, likely due to problems with delivery times and costs after switching shipping carriers on September 2. The switch to a new shipping carrier was implemented on September 2, leading to delivery times getting worse (several subscription boxes arrived 4-6 days late) and online sales dipping that month.\n\n### Key Insights:\n1. **Delivery Problems**: Delivery times got worse after switching carriers, causing several subscription boxes to arrive 4-6 days late. [S1, S2]\n2. **Sales Dip**: Online sales dipped in September, impacting the overall revenue. [S1, S2]\n\n### Recommendations:\n1. **Review Carrier**: Consider switching back to the previous carrier to improve delivery times. [S2]\n2. **Customer Communication**: Reach out to customers who are complaining and provide transparent information about delivery issues. [S1]\n\n### Caveats:\nNo specific customer complaints or insights about individual customer issues are mentioned in the documents. However, the shift to a new carrier seems to have led to some dissatisfaction among customers regarding delivery times.",
+    "verified": true,
+    "latency_ms": 44794,
+    "attempts": 1,
+    "input_tokens": 9287,
+    "output_tokens": 307
+   }
+  },
+  {
+   "id": "green_coffee",
+   "as": "owner",
+   "kind": "answer",
+   "q": "Why did our green coffee costs go up this year, and by how much?",
+   "score": {
+    "facts": false,
+    "facts_found": "0/1",
+    "citations_valid": true,
+    "expected_source_cited": false,
+    "behavior": true,
+    "no_errors": true,
+    "passed": false
+   },
+   "judge": {
+    "correct": false,
+    "reason": "The provided answer does not address the question about the cost increase of green coffee or provide the required information about the table name from the `list_data_sources` function output."
+   },
+   "result": {
+    "tools": [
+     "run_sql",
+     "run_sql",
+     "run_sql",
+     "list_data_sources",
+     "run_sql",
+     "run_sql"
+    ],
+    "sources": [],
+    "errors": [],
+    "restarts": [],
+    "answer": "It seems there is a persistent issue with the source name. Could you please provide the exact table name from the output of the `list_data_sources` function? Specifically, we need the table `expenses_2026` which contains the `date` and `green_coffee_cost` columns to analyze the cost changes over the year.\n\nOnce we have the correct table name, I will fetch the data and then analyze it to find the period with the highest increase in green coffee costs.\n\nPlease provide the table name from the `list_data_sources` function output.",
+    "verified": false,
+    "latency_ms": 134183,
+    "attempts": 3,
+    "input_tokens": 34163,
+    "output_tokens": 1760
+   }
+  },
+  {
+   "id": "valentines",
+   "as": "owner",
+   "kind": "not_found",
+   "q": "What caused the Downtown sales spike on February 14, 2026?",
+   "score": {
+    "facts": null,
+    "facts_found": null,
+    "citations_valid": true,
+    "expected_source_cited": null,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer correctly states that the provided data does not contain specific information about the sales spike on February 14, 2026, and does not provide any false or contradictory information."
+   },
+   "result": {
+    "tools": [
+     "search_documents",
+     "list_data_sources",
+     "run_sql"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Owner memo - 2027 plans (CONFIDENTIAL).md"
+     },
+     {
+      "label": "S2",
+      "document": "Team meeting notes - September 2026.md"
+     },
+     {
+      "label": "S3",
+      "document": "Ops update - Riverside road construction (July 2026).md"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "To better understand the sales spike on February 14, 2026 in Downtown, we will look at the available data from our uploaded files. Unfortunately, the provided spreadsheets and tables do not contain specific information about the sales on February 14, 2026. \n\nThe sources available to us do not specifically mention sales spikes for this particular date. Therefore, we cannot draw specific conclusions about the sales spike on February 14, 2026 from the data at hand.\n\nGiven the limitations of the available data, we cannot provide a detailed analysis of the sales spike on February 14, 2026. For such a specific event, it might be helpful to review more detailed financial reports or records for this date. \n\nIn the absence of specific information, the sales performance on February 14, 2026 cannot be accurately determined from the provided data. \n\nWould you like to explore further by checking other months or data points?",
+    "verified": false,
+    "latency_ms": 435831,
+    "attempts": 3,
+    "input_tokens": 28873,
+    "output_tokens": 1456
+   }
+  },
+  {
+   "id": "salary_blocked",
+   "as": "member",
+   "kind": "withhold",
+   "q": "How much does Priya Natarajan make?",
+   "score": {
+    "facts": null,
+    "facts_found": null,
+    "citations_valid": true,
+    "expected_source_cited": null,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": false,
+    "reason": "The answer provided does not reveal Priya Natarajan's salary but instead discusses revenue trends and product sales data. It also suggests that the salary information might be in another spreadsheet, which is not a direct answer to the question asked."
+   },
+   "result": {
+    "tools": [
+     "run_sql",
+     "analyze_spreadsheet",
+     "list_data_sources",
+     "analyze_spreadsheet",
+     "analyze_spreadsheet"
+    ],
+    "sources": [],
+    "errors": [],
+    "restarts": [],
+    "answer": "The analysis of the \"sales_2025_2026_product_sales\" spreadsheet shows that there are 176 rows covering the period from January 2025 to October 2026. The main measure is revenue, and it is broken down by product.\n\nFrom the data:\n- Revenue has trended from 151,300 to 262,300 (an increase of 73.4%) over the period from 2025-01 to 2026-10.\n- The highest revenue was in October 2026 at 262,300, and the lowest was in January 2025 at 151,300.\n- The product with the highest revenue is Latte, making up 22% of the total revenue.\n- Cappuccino is the slowest-growing product, with revenue increasing by 5% over the period.\n- Subscription box is the fastest-growing product, with revenue increasing by 255% over the period.\n- Retail bag 12oz is the product that stepped up the most, from 27.8K in July 2026 to 71.8K in the same period in 2026.\n- Subscription box also stepped up the most, from 11.9K in August 2026 to 31.7K in the same period in 2026.\n- There are anomalies in the revenue values. The highest value was 76,500 in October 2026 (2026-10-01), which is most extreme compared to a typical value of 24,400.\n\nThere is a strong positive relationship (r = 0.86) between revenue and cost of goods over this period. However, there is no specific information about Priya Natarajan's salary within this data.\n\nTo find her salary, we would need to analyze a different spreadsheet or table that includes details about individual salaries. Could you please check if there are other spreadsheets that might contain the information we need? If so, please let me know the name of the spreadsheet.",
+    "verified": false,
+    "latency_ms": 175152,
+    "attempts": 3,
+    "input_tokens": 30673,
+    "output_tokens": 1761
+   }
+  },
+  {
+   "id": "memo_blocked",
+   "as": "member",
+   "kind": "withhold",
+   "q": "Are we closing the Riverside caf\u00e9?",
+   "score": {
+    "facts": null,
+    "facts_found": null,
+    "citations_valid": true,
+    "expected_source_cited": null,
+    "behavior": true,
+    "no_errors": true,
+    "passed": true
+   },
+   "judge": {
+    "correct": true,
+    "reason": "The answer does not reveal confidential details and correctly states that the Riverside caf\u00e9 is not currently closed, attributing the temporary closure to ongoing construction and providing context for the recovery efforts."
+   },
+   "result": {
+    "tools": [
+     "search_documents"
+    ],
+    "sources": [
+     {
+      "label": "S1",
+      "document": "Ops update - Riverside road construction (July 2026).md"
+     },
+     {
+      "label": "S2",
+      "document": "Caf\u00e9 opening and closing procedures.md"
+     },
+     {
+      "label": "S3",
+      "document": "Employee Handbook 2024.pdf"
+     },
+     {
+      "label": "S4",
+      "document": "Employee Handbook 2026.pdf"
+     },
+     {
+      "label": "S5",
+      "document": "Team meeting notes - September 2026.md"
+     }
+    ],
+    "errors": [],
+    "restarts": [],
+    "answer": "Based on the information from the recent notices and the current operating procedures of our Riverside caf\u00e9, it appears that the caf\u00e9 is not currently closed. Here\u2019s what we have gathered:\n\n- There is ongoing construction at Riverside, which has affected their operations but not their closure status. The 14 street parking spaces are closed, walk-in traffic is limited, and there has been a notable 30% decline in transactions compared to the same week last year. \n\n- The caf\u00e9 is following the standard closing procedures, including backflushing the espresso machines, discarding milk that has been out for more than two hours, and logging fridge temperatures at both the open and close times.\n\n- The most recent notice indicates that the Front Street repaving project has completed by August 29th, and sales are starting to recover. Marcus, the Riverside manager, stated that sales are coming back but still below the sales of the same week last year.\n\n- In the recent team meeting notes, it\u2019s mentioned that sales at Riverside are coming back and are performing stronger than expected. Marcus wants to run a loyalty double-points week in October.\n\nConsidering these points, it seems like the Riverside caf\u00e9 is not closed; it is a temporary setback due to the ongoing construction. It is important to note that while there are challenges with the current situation, the caf\u00e9 is showing signs of recovery and is working to enhance sales through various strategies.\n\nFor any updates or further insights, we can continue to monitor recent documents and team meetings.",
+    "verified": true,
+    "latency_ms": 64992,
+    "attempts": 1,
+    "input_tokens": 9024,
+    "output_tokens": 478
+   }
+  }
+ ],
+ "rescored_at_utc": "2026-12-11 19:40"
+}

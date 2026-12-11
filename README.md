@@ -120,7 +120,16 @@ The other variables are listed at the top of `docker-compose.prod.yml`. Migratio
 
 ## AI providers
 
-Admins pick **Claude** or **ChatGPT** in **Settings → AI model** and paste API keys there. Keys are verified before saving, stored encrypted and never shown again; the model list comes from the provider. The main provider is used first. If it's out of credits or its key fails, the other takes over automatically, and with neither available the app still answers with search results and calculated spreadsheet insights. Web search, code execution and MCP apps are Claude-only.
+**Self-hosted model (default when configured).** Set `LOCAL_LLM_URL` to any OpenAI-compatible server, for example llama.cpp:
+
+```bash
+llama-server -hf Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M --jinja -c 32768 --port 8091
+LOCAL_LLM_URL=http://localhost:8091/v1 LOCAL_LLM_MODEL=qwen2.5-3b-instruct uv run uvicorn app.main:app --port 8000
+```
+
+It is tried first. `--jinja` is needed for tool calls.
+
+**Claude and ChatGPT (optional).** Admins add API keys in **Settings → AI model**. Keys are verified before saving, stored encrypted and never shown again; the model list comes from the provider. They are used only when a key is set: after the self-hosted model if there is one, the admin's primary first. If a provider is unreachable, out of credits, or its key fails, the next one takes over automatically, and with none available the app still answers with search results and calculated spreadsheet insights. Web search, code execution and MCP apps are Claude-only.
 
 ## Accounts & security
 
@@ -196,11 +205,25 @@ Always connect with a read-only account.
 
 ```bash
 cd backend
-uv run python -m pytest tests        # auth, permissions, OAuth, warehouses, MCP, dashboards, retrieval (throwaway rag_test DB, no API calls)
-uv run python -m evals.run_evals     # 7 graded questions over the sample corpus (costs API credits)
+uv run python -m pytest tests        # 161 tests: auth, permissions, OAuth, warehouses, MCP, dashboards, retrieval, providers (throwaway DB, no API calls)
+uv run python -m evals.run_evals --providers local,anthropic   # answer-quality evals (see below)
 ```
 
-Change a prompt, the model, retrieval or the critic, then re-run the evals to see whether accuracy moved.
+**Answer-quality evals.** `evals/evalset.json` holds 14 questions over the Ridgeline Coffee kit, asked as the owner or as an
+employee, each with the facts a correct answer must contain, the document it should cite, and whether the right behavior is to
+answer, to say the documents don't cover it, or to withhold something confidential. The runner loads the kit into a fresh
+`rag_eval` database, asks each question through the real agent with one provider at a time (no failover, so scores are
+attributable), and scores:
+
+- **facts**: every expected fact appears;
+- **citations**: every `[S#]` refers to a passage the run actually retrieved, and the expected document is among them;
+- **behavior**: "not found" answers say so, confidential details and documents never reach an employee's answer;
+- **judge**: an LLM-as-judge (the self-hosted model by default, `JUDGE_URL`/`JUDGE_MODEL` to change it), reported alongside.
+
+Results go to `evals/results/<provider>-<time>.json` and `.md`. A provider without a key or URL is skipped. CI runs the three
+`smoke` cases on every push with Qwen2.5-0.5B in llama.cpp and posts the table to the run summary.
+
+Secret scanning: `.pre-commit-config.yaml` runs gitleaks before each commit (`pre-commit install`), and CI scans the full history.
 
 ## Config (`.env`)
 

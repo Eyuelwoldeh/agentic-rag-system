@@ -41,6 +41,67 @@ jobs:
       - run: uv sync --frozen
       - run: uv run python -m pytest tests -q -p no:warnings
 
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan the full history for committed secrets
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.0 git /repo --redact --verbose --config /repo/.gitleaks.toml
+
+  eval-smoke:
+    # Answer-quality smoke test with a tiny self-hosted model (Qwen2.5 0.5B on CPU via llama.cpp).
+    # Scores are reported in the run summary; the job fails only if the harness itself breaks.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: rag
+          POSTGRES_DB: rag
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U rag -d rag"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.8"
+          enable-cache: true
+      - name: Start llama.cpp with a tiny model
+        run: |
+          docker run -d --name llm -p 8080:8080 ghcr.io/ggml-org/llama.cpp:server \
+            -hf Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M --jinja -c 32768 -np 1 --host 0.0.0.0 --port 8080
+      - name: Write .env
+        working-directory: .
+        run: |
+          {
+            echo "DATABASE_URL=postgresql://rag:rag@localhost:5433/rag"
+            echo "READER_DATABASE_URL=postgresql://rag_reader:rag_reader@localhost:5433/rag"
+            echo "SECRETS_KEY=$(python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+            echo "PUBLIC_URL=http://localhost:8000"
+            echo "FRONTEND_URL=http://localhost:3000"
+          } > .env
+      - run: uv sync --frozen
+      - name: Wait for the model server
+        run: for i in $(seq 1 90); do curl -sf localhost:8080/health && exit 0; sleep 5; done; docker logs llm; exit 1
+      - name: Run smoke evals
+        env:
+          LOCAL_LLM_URL: http://localhost:8080/v1
+          LOCAL_LLM_MODEL: qwen2.5-0.5b-instruct
+        run: uv run python -m evals.run_evals --smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: backend/evals/results/
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

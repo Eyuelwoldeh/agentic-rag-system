@@ -1,0 +1,7 @@
+# Default rules, minus the throwaway passwords that tests use to sign in to their own temporary database.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "test fixtures"
+paths = ['''(^|/)backend/tests/''']
