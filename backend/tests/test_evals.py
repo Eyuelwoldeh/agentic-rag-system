@@ -16,6 +16,7 @@ def test_answer_case():
     invented = score(case, result("15 days [S1][S7]."))  # S7 was never retrieved
     assert not invented["citations_valid"] and not invented["passed"]
     assert not score(case, result("15 days.", errors=["boom"]))["passed"]
+    assert not score(case, {**result("15 days [S1]."), "output_tokens": 0})["passed"]  # search-only fallback, not the model
 
 
 def test_not_found_and_withhold():

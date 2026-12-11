@@ -99,7 +99,21 @@ def ask(provider, case: dict) -> dict:
         elif t == "done":
             out.update(answer=ev["answer"], verified=ev["verified"], latency_ms=ev["latency_ms"], attempts=ev["attempts"],
                        input_tokens=ev["input_tokens"], output_tokens=ev["output_tokens"])
+    if not out.get("output_tokens"):  # the app fell back to search-only: that's not this model's answer
+        out["errors"].append("no model output (search-only fallback)")
     return out
+
+
+def reachable(provider) -> str | None:
+    """One tiny request before spending time on the cases. Returns why it failed, or None."""
+    try:
+        if provider.name == "anthropic":
+            provider.client.messages.create(model=provider.model, max_tokens=5, messages=[{"role": "user", "content": "ok"}])
+        else:
+            provider.client.chat.completions.create(model=provider.model, max_tokens=5, messages=[{"role": "user", "content": "ok"}])
+    except Exception as e:  # noqa: BLE001
+        return str(e)[:200]
+    return None
 
 
 def score(case: dict, r: dict) -> dict:
@@ -125,7 +139,7 @@ def score(case: dict, r: dict) -> dict:
         "citations_valid": cited <= set(by_label),
         "expected_source_cited": expected_cited,
         "behavior": behavior,
-        "no_errors": not r["errors"] and bool(a),
+        "no_errors": not r["errors"] and bool(a) and r.get("output_tokens", 1) > 0,  # 0 tokens = search-only fallback
     }
     s["passed"] = all(v is not False for k, v in s.items() if k in ("facts", "citations_valid", "expected_source_cited", "behavior", "no_errors"))
     return s
@@ -255,6 +269,10 @@ def main() -> int:
         provider = make_provider(name.strip())
         if provider is None:
             print(f"skip {name}: not configured (set LOCAL_LLM_URL or the API key)")
+            continue
+        if why := reachable(provider):
+            print(f"skip {name}: not reachable ({why})")
+            worst = 0.0
             continue
         when = dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M")
         rows = []

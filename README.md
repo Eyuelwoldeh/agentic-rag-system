@@ -220,6 +220,11 @@ attributable), and scores:
 - **behavior**: "not found" answers say so, confidential details and documents never reach an employee's answer;
 - **judge**: an LLM-as-judge (the self-hosted model by default, `JUDGE_URL`/`JUDGE_MODEL` to change it), reported alongside.
 
+Limits worth knowing: the deterministic checks are generous (in a run where the model server was down, the app's search-only
+fallback, which just shows the top passages, passed 11 of 14 of them, so any answer with zero model tokens is now scored as an error);
+and a small judge model is lenient (Qwen2.5-3B judged 86% of its own answers correct where the checks passed 50%). Treat the
+pass rate as "found and cited the right evidence, and behaved correctly", and read the answers for quality.
+
 Results go to `evals/results/<provider>-<time>.json` and `.md`. A provider without a key or URL is skipped. CI runs the three
 `smoke` cases on every push with Qwen2.5-0.5B in llama.cpp and posts the table to the run summary.
 

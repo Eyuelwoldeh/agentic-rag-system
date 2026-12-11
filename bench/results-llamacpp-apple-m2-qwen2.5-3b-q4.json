@@ -1,0 +1,43 @@
+{
+ "label": "llama.cpp b12977 (Homebrew, default settings, 4 slots), Apple M2 MacBook, Qwen2.5-3B-Instruct Q4_K_M",
+ "model": "qwen2.5-3b-instruct",
+ "ran_at_utc": "2026-12-11 19:43",
+ "max_tokens": 256,
+ "context_chars": 12000,
+ "client_host": "macOS-26.3.1-arm64-arm-64bit-Mach-O",
+ "levels": [
+  {
+   "concurrency": 1,
+   "requests": 16,
+   "output_tokens": 1079,
+   "throughput_tok_s": 14.1,
+   "requests_per_min": 12.57,
+   "latency_p50_s": 3.54,
+   "latency_p95_s": 15.2,
+   "ttft_p50_s": 0.3,
+   "per_request_decode_tok_s_p50": 13.3
+  },
+  {
+   "concurrency": 4,
+   "requests": 16,
+   "output_tokens": 1088,
+   "throughput_tok_s": 14.5,
+   "requests_per_min": 12.77,
+   "latency_p50_s": 10.7,
+   "latency_p95_s": 43.53,
+   "ttft_p50_s": 0.48,
+   "per_request_decode_tok_s_p50": 7.4
+  },
+  {
+   "concurrency": 8,
+   "requests": 16,
+   "output_tokens": 1088,
+   "throughput_tok_s": 27.5,
+   "requests_per_min": 24.3,
+   "latency_p50_s": 16.22,
+   "latency_p95_s": 32.96,
+   "ttft_p50_s": 6.37,
+   "per_request_decode_tok_s_p50": 7.4
+  }
+ ]
+}
